@@ -632,6 +632,12 @@ export function useTrackerStore(userId: string | null) {
     [commit],
   );
 
+  const dismissOnboarding = useCallback(() => {
+    commit((prev) =>
+      prev.onboardingDismissed ? prev : { ...prev, onboardingDismissed: true },
+    );
+  }, [commit]);
+
   const resetWorkspace = useCallback(() => {
     commit((prev) => ({
       ...createEmptyStoreData(),
@@ -690,6 +696,7 @@ export function useTrackerStore(userId: string | null) {
           typeof parsed.currencySymbol === 'string' && parsed.currencySymbol.length <= 4
             ? parsed.currencySymbol
             : '₹',
+        onboardingDismissed: Boolean(parsed.onboardingDismissed),
       }));
     },
     [commit],
@@ -801,6 +808,7 @@ export function useTrackerStore(userId: string | null) {
     addSubgroup,
     removeSubgroup,
     setCurrencySymbol,
+    dismissOnboarding,
     resetWorkspace,
     exportJson,
     importJson,

@@ -93,4 +93,5 @@ export interface TrackerStoreData {
   journalEntries: Record<string, JournalEntry>;
   subgroups: UserSubgroup[];
   currencySymbol: string;
+  onboardingDismissed?: boolean;
 }

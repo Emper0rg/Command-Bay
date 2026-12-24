@@ -9,11 +9,12 @@ import {
   useState,
 } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { Cloud, CloudOff, UserCircle2, WifiOff } from 'lucide-react';
+import { Cloud, CloudOff, HelpCircle, UserCircle2, WifiOff } from 'lucide-react';
 import { AddModal } from './components/AddModal';
 import { AuthModal } from './components/AuthModal';
 import { ChromeEmblem } from './components/ChromeAssets';
 import { CommandBayIntro } from './components/CommandBayIntro';
+import { GuidedTour } from './components/GuidedTour';
 import { ItemDetailModal } from './components/ItemDetailModal';
 import { LoginPage } from './components/LoginPage';
 import {
@@ -76,6 +77,11 @@ export function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourMobileTab, setTourMobileTab] = useState<
+    'tasks' | 'goals' | 'to_buy' | 'skills' | null
+  >(null);
+  const tourAutoShownForRef = useRef<string | null>(null);
 
   type MobileTabKey = 'home' | 'journal' | 'archive' | 'more';
   const mobileNavRef = useRef<HTMLElement>(null);
@@ -125,6 +131,9 @@ export function App() {
         setAddOpen(false);
         setAuthOpen(false);
         setMoreMenuOpen(false);
+        setTourOpen(false);
+        setTourMobileTab(null);
+        tourAutoShownForRef.current = null;
         setView('home');
       }
       setAuthReady(true);
@@ -153,11 +162,56 @@ export function App() {
     addSubgroup,
     removeSubgroup,
     setCurrencySymbol,
+    dismissOnboarding,
     resetWorkspace,
     exportJson,
     importJson,
     retrySync,
   } = useTrackerStore(user?.id ?? null);
+
+  // Auto-open interactive walkthrough once for newly signed-in blank accounts
+  useEffect(() => {
+    if (!user || !loaded || !introDone) return;
+    if (tourAutoShownForRef.current === user.id) return;
+    const isFreshAccount =
+      !store.onboardingDismissed &&
+      store.items.length === 0 &&
+      store.completionLogs.length === 0 &&
+      Object.keys(store.journalEntries).length === 0;
+
+    if (isFreshAccount) {
+      tourAutoShownForRef.current = user.id;
+      const t = window.setTimeout(() => setTourOpen(true), 220);
+      return () => window.clearTimeout(t);
+    }
+    tourAutoShownForRef.current = user.id;
+  }, [
+    user,
+    loaded,
+    introDone,
+    store.onboardingDismissed,
+    store.items.length,
+    store.completionLogs.length,
+    store.journalEntries,
+  ]);
+
+  const handleTourNavigate = useCallback(
+    (
+      nextView: NavView,
+      mobileTab?: 'tasks' | 'goals' | 'to_buy' | 'skills',
+    ) => {
+      setView(nextView);
+      setMoreMenuOpen(false);
+      setTourMobileTab(mobileTab ?? null);
+    },
+    [],
+  );
+
+  const handleTourClose = useCallback(() => {
+    setTourOpen(false);
+    setTourMobileTab(null);
+    dismissOnboarding();
+  }, [dismissOnboarding]);
 
   const selectedItem: TrackerItem | null =
     store.items.find((i) => i.id === selectedItemId) ?? null;
@@ -233,9 +287,11 @@ export function App() {
               activeId={view}
               onChange={setView}
               ariaLabel="Primary"
+              dataTour="nav-bar"
             />
             <button
               type="button"
+              data-tour="add-btn"
               onClick={() => openAddModal('task')}
               className="chrome-add-btn px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer"
             >
@@ -243,6 +299,16 @@ export function App() {
             </button>
             <button
               type="button"
+              onClick={() => setTourOpen(true)}
+              className="chrome-pill-idle p-2 rounded-full cursor-pointer"
+              title="How COMMAND Bay works"
+              aria-label="Replay app guide"
+            >
+              <HelpCircle className="w-4 h-4 text-[#8FA8AD]" />
+            </button>
+            <button
+              type="button"
+              data-tour="sync-btn"
               onClick={() => setAuthOpen(true)}
               className="chrome-pill-idle px-3 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               title="Account, OTP Sync & Backup"
@@ -267,6 +333,7 @@ export function App() {
             </button>
             <button
               type="button"
+              data-tour="add-btn"
               onClick={() => openAddModal('task')}
               className="chrome-add-btn px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer"
             >
@@ -274,6 +341,16 @@ export function App() {
             </button>
             <button
               type="button"
+              onClick={() => setTourOpen(true)}
+              className="chrome-pill-idle p-2 rounded-full cursor-pointer"
+              title="How COMMAND Bay works"
+              aria-label="Replay app guide"
+            >
+              <HelpCircle className="w-4 h-4 text-[#8FA8AD]" />
+            </button>
+            <button
+              type="button"
+              data-tour="sync-btn"
               onClick={() => setAuthOpen(true)}
               className="chrome-pill-idle p-2 rounded-full cursor-pointer"
               aria-label="Account and sync"
@@ -282,10 +359,19 @@ export function App() {
             </button>
           </div>
 
-          {/* Mobile (<768px) Sync / Account Pill */}
+          {/* Mobile (<768px) Sync / Guide / Account Pill */}
           <div className="flex md:hidden items-center gap-1.5">
             <button
               type="button"
+              onClick={() => setTourOpen(true)}
+              className="chrome-pill-idle p-2 rounded-full cursor-pointer"
+              aria-label="Replay app guide"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-[#8FA8AD]" />
+            </button>
+            <button
+              type="button"
+              data-tour="sync-btn"
               onClick={() => setAuthOpen(true)}
               className="chrome-pill-idle px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
@@ -325,6 +411,7 @@ export function App() {
               subgroups={store.subgroups}
               metrics={metrics}
               currencySymbol={store.currencySymbol}
+              forcedMobileTab={tourMobileTab}
               onSelectItem={(item) => setSelectedItemId(item.id)}
               onToggleTask={toggleTask}
               onToggleStep={toggleStep}
@@ -406,12 +493,14 @@ export function App() {
         activeId={view}
         onChange={setView}
         ariaLabel="Tablet navigation"
+        dataTour="nav-bar"
         className="hidden md:inline-flex xl:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30"
       />
 
       {/* Phone (<768px / md) Fixed Frosted Glass Dock with Sliding Highlight */}
       <nav
         ref={mobileNavRef}
+        data-tour="nav-bar"
         className="mobile-dock-glass flex md:hidden fixed bottom-0 inset-x-0 z-30 px-1.5 items-center"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         aria-label="Mobile navigation"
@@ -458,6 +547,7 @@ export function App() {
         <div className="relative z-10 px-1 py-1.5 flex items-center justify-center">
           <button
             type="button"
+            data-tour="add-btn"
             onClick={() => {
               setMoreMenuOpen(false);
               openAddModal('task');
@@ -580,6 +670,16 @@ export function App() {
         onExportJson={exportJson}
         onImportJson={importJson}
         onResetWorkspace={resetWorkspace}
+        onReplayTour={() => {
+          setAuthOpen(false);
+          setTourOpen(true);
+        }}
+      />
+
+      <GuidedTour
+        open={tourOpen}
+        onNavigateView={handleTourNavigate}
+        onClose={handleTourClose}
       />
     </div>
   );

@@ -13,6 +13,7 @@ interface SlidingGlassNavProps<T extends string> {
   size?: 'md' | 'sm';
   fullWidth?: boolean;
   className?: string;
+  dataTour?: string;
 }
 
 /**
@@ -27,6 +28,7 @@ export function SlidingGlassNav<T extends string>({
   size = 'md',
   fullWidth = false,
   className = '',
+  dataTour,
 }: SlidingGlassNavProps<T>) {
   const dockRef = useRef<HTMLElement>(null);
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -75,6 +77,7 @@ export function SlidingGlassNav<T extends string>({
   return (
     <nav
       ref={dockRef}
+      data-tour={dataTour}
       aria-label={ariaLabel}
       className={`glass-nav-dock ${fullWidth ? 'w-full flex' : ''} ${className}`}
     >

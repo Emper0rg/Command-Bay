@@ -116,6 +116,7 @@ export function createEmptyStoreData(): TrackerStoreData {
     items: [],
     completionLogs: [],
     journalEntries: {},
+    onboardingDismissed: false,
   };
 }
 

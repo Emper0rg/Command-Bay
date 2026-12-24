@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { Download, LogOut, Plus, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
+import { Compass, Download, LogOut, Plus, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
 import { signOutUser } from '../lib/supabaseClient';
 import type { SyncState, UserSubgroup } from '../types/tracker';
 import { ChromeEmblem } from './ChromeAssets';
@@ -19,6 +19,7 @@ interface AuthModalProps {
   onExportJson: () => void;
   onImportJson: (raw: string) => void;
   onResetWorkspace: () => void;
+  onReplayTour?: () => void;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
@@ -34,6 +35,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onExportJson,
   onImportJson,
   onResetWorkspace,
+  onReplayTour,
 }) => {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -198,6 +200,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* Backup Export / Import & Clear */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-2">
+            {onReplayTour && (
+              <button
+                type="button"
+                onClick={onReplayTour}
+                className="chrome-surface-btn px-3.5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Compass className="w-3.5 h-3.5 text-[#5EA3B5]" />
+                How it works
+              </button>
+            )}
             <button
               type="button"
               onClick={onExportJson}

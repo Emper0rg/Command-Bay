@@ -44,6 +44,7 @@ interface SharedCallbacks {
 interface HomeViewProps extends SharedCallbacks {
   items: TrackerItem[];
   subgroups: UserSubgroup[];
+  forcedMobileTab?: 'tasks' | 'goals' | 'to_buy' | 'skills' | null;
   metrics: {
     tasksPct: number;
     goalsPct: number;
@@ -98,6 +99,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   subgroups,
   metrics,
   currencySymbol,
+  forcedMobileTab = null,
   onSelectItem,
   onToggleTask,
   onOpenAdd,
@@ -108,6 +110,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   );
   const [selectedBiz, setSelectedBiz] = useState<string>(businessSubgroups[0] ?? '');
   const [mobileTab, setMobileTab] = useState<'tasks' | 'goals' | 'to_buy' | 'skills'>('tasks');
+
+  useEffect(() => {
+    if (forcedMobileTab) {
+      setMobileTab(forcedMobileTab);
+    }
+  }, [forcedMobileTab]);
 
   const activeBiz = businessSubgroups.includes(selectedBiz)
     ? selectedBiz
@@ -137,7 +145,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const toBuyItems = items.filter((i) => i.kind === 'to_buy' && i.status === 'todo').slice(0, 4);
 
   const tasksCard = (
-    <div className="glass-card p-4 sm:p-5 flex flex-col gap-2.5 h-full">
+    <div data-tour="tasks-card" className="glass-card p-4 sm:p-5 flex flex-col gap-2.5 h-full">
       <div className="flex items-center justify-between">
         <h2 className="font-doto text-xl text-[#DBEAE5] m-0">TASKS</h2>
         <button
@@ -322,7 +330,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   return (
     <div className="flex flex-col gap-3.5">
       {/* Top Row: Rings + THIS WEEK */}
-      <div className="flex flex-col xl:flex-row gap-3.5">
+      <div data-tour="telemetry-rings" className="flex flex-col xl:flex-row gap-3.5">
         <div className="glass-card anim-rise anim-delay-1 px-2 py-3 sm:px-4 sm:py-4 flex-1 flex items-center justify-around gap-1">
           <div className="sm:hidden flex items-center justify-around w-full gap-1">
             <TelemetryRing label="Tasks" percent={metrics.tasksPct} accent="cryo" size="sm" />
@@ -560,7 +568,7 @@ export const MilestoneCardsView: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="glass-card p-5 flex flex-wrap items-center justify-between gap-3">
+      <div data-tour="goals-tour" className="glass-card p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-doto text-2xl text-[#DBEAE5] m-0">
             {kind === 'goal' ? 'GOALS' : 'SKILLS & HOBBIES'}
@@ -728,7 +736,7 @@ export const ToBuyView: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="glass-card p-5 flex flex-wrap items-center justify-between gap-3">
+      <div data-tour="tobuy-tour" className="glass-card p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-doto text-2xl text-[#DBEAE5] m-0">TO-BUY</h2>
           <p className="text-xs text-[#8FA8AD]">
@@ -880,7 +888,7 @@ export const JournalView: React.FC<{
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <div className="lg:col-span-2 glass-card p-5 space-y-4">
+      <div data-tour="journal-tour" className="lg:col-span-2 glass-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-doto text-2xl text-[#DBEAE5] m-0">JOURNAL</h2>
