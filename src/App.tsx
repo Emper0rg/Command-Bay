@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { Cloud, CloudOff, UserCircle2, WifiOff } from 'lucide-react';
 import { AddModal } from './components/AddModal';
 import { AuthModal } from './components/AuthModal';
 import { ChromeEmblem } from './components/ChromeAssets';
+import { CommandBayIntro } from './components/CommandBayIntro';
 import { ItemDetailModal } from './components/ItemDetailModal';
 import { LoginPage } from './components/LoginPage';
 import {
@@ -38,10 +39,28 @@ const IPAD_BOTTOM_NAV: { id: NavView; label: string }[] = [
   { id: 'archive', label: 'Archive' },
 ];
 
+class IntroErrorBoundary extends Component<
+  { onFallback: () => void; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(_err: Error, _info: ErrorInfo) {
+    this.props.onFallback();
+  }
+  render() {
+    return this.state.hasError ? null : this.props.children;
+  }
+}
+
 export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
+  const [introDone, setIntroDone] = useState(false);
   const [allowOfflineLocal, setAllowOfflineLocal] = useState(false);
+  const handleIntroComplete = useCallback(() => setIntroDone(true), []);
   const [view, setView] = useState<NavView>('home');
   const [addOpen, setAddOpen] = useState(false);
   const [addDefaultKind, setAddDefaultKind] = useState<ItemKind>('task');
@@ -107,6 +126,14 @@ export function App() {
       <CloudOff className="w-3.5 h-3.5 text-[#8FA8AD]" />
     );
 
+  if (!introDone) {
+    return (
+      <IntroErrorBoundary onFallback={handleIntroComplete}>
+        <CommandBayIntro onComplete={handleIntroComplete} />
+      </IntroErrorBoundary>
+    );
+  }
+
   if (!authReady) {
     return (
       <div className="norvex-canvas flex items-center justify-center">
@@ -135,7 +162,7 @@ export function App() {
       <div className="halftone-bl anim-halftone" />
       <div className="halftone-mid anim-halftone" />
 
-      <div className="relative z-10 max-w-[1360px] mx-auto min-h-screen flex flex-col px-3.5 sm:px-5 pt-4 pb-24 xl:pb-6 gap-3.5">
+      <div className="relative z-10 max-w-[1360px] mx-auto min-h-[100dvh] flex flex-col px-3.5 sm:px-5 pt-4 pb-24 xl:pb-6 gap-3.5">
         {/* HEADER */}
         <header className="flex items-center gap-2 anim-rise">
           <button
@@ -335,6 +362,7 @@ export function App() {
       {/* Phone (<768px / md) Fixed 5-Tab Bottom Bar matching Nothing 4a mockup */}
       <nav
         className="flex md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#8FA8AD]/25 bg-[#010101]/95 backdrop-blur-md"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         aria-label="Mobile navigation"
       >
         <button

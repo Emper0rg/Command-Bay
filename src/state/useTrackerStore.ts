@@ -325,6 +325,9 @@ export function useTrackerStore(userId: string | null) {
                 ? { ...i, status: 'todo', completedAt: null, updatedAt: nowIso }
                 : i,
             ),
+            completionLogs: prev.completionLogs.filter(
+              (l) => !(l.itemId === itemId && l.completedDate === dateKey),
+            ),
           };
         }
 
@@ -474,7 +477,9 @@ export function useTrackerStore(userId: string | null) {
 
   const restoreItem = useCallback(
     (itemId: string) => {
-      const nowIso = new Date().toISOString();
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const todayKey = toDateKey(now);
       commit((prev) => ({
         ...prev,
         items: prev.items.map((i) =>
@@ -486,6 +491,9 @@ export function useTrackerStore(userId: string | null) {
                 updatedAt: nowIso,
               }
             : i,
+        ),
+        completionLogs: prev.completionLogs.filter(
+          (l) => !(l.itemId === itemId && l.completedDate === todayKey),
         ),
       }));
     },
@@ -627,13 +635,19 @@ export function useTrackerStore(userId: string | null) {
     const today = toDateKey(now);
 
     const allTasks = store.items.filter((i) => i.kind === 'task' && i.status !== 'dropped');
-    const doneTodayCount = store.completionLogs.filter(
-      (l) => l.completedDate === today && l.itemKind === 'task',
+    const completedTodayTaskIds = new Set(
+      store.completionLogs
+        .filter((l) => l.completedDate === today && l.itemKind === 'task')
+        .map((l) => l.itemId),
+    );
+    const doneTasksCount = allTasks.filter((t) =>
+      t.repeat === 'none'
+        ? t.status === 'done'
+        : t.status === 'done' || completedTodayTaskIds.has(t.id),
     ).length;
     const openTasks = allTasks.filter((t) => t.status !== 'done');
-    const totalTaskPool = openTasks.length + doneTodayCount;
     const tasksPct =
-      totalTaskPool === 0 ? 0 : Math.round((doneTodayCount / totalTaskPool) * 100);
+      allTasks.length === 0 ? 0 : Math.round((doneTasksCount / allTasks.length) * 100);
 
     const activeGoals = store.items.filter(
       (i) => i.kind === 'goal' && i.status !== 'dropped',

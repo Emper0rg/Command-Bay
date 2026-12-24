@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Mail, Phone } from 'lucide-react';
 import {
   isSupabaseConfigured,
@@ -11,10 +11,14 @@ import {
 import { TurnstileWidget } from './TurnstileWidget';
 
 interface OtpAuthPanelProps {
+  autoFocusContact?: boolean;
   onSuccess?: () => void;
 }
 
-export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({ onSuccess }) => {
+export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
+  autoFocusContact = false,
+  onSuccess,
+}) => {
   const [channel, setChannel] = useState<'email' | 'phone'>('email');
   const [contact, setContact] = useState('');
   const [otpCode, setOtpCode] = useState('');
@@ -25,6 +29,13 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({ onSuccess }) => {
   const [cooldown, setCooldown] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const contactInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (autoFocusContact && !otpSent) {
+      contactInputRef.current?.focus();
+    }
+  }, [autoFocusContact, otpSent]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -106,11 +117,11 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({ onSuccess }) => {
             setError(null);
             setMessage(null);
           }}
-          className={`py-2 px-3 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`py-2 px-2.5 min-h-[40px] rounded-full text-xs font-bold whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer ${
             channel === 'email' ? 'chrome-pill-active' : 'chrome-pill-idle'
           }`}
         >
-          <Mail className="w-3.5 h-3.5" />
+          <Mail className="w-3.5 h-3.5 shrink-0" />
           Email OTP
         </button>
         <button
@@ -121,11 +132,11 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({ onSuccess }) => {
             setError(null);
             setMessage(null);
           }}
-          className={`py-2 px-3 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`py-2 px-2.5 min-h-[40px] rounded-full text-xs font-bold whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer ${
             channel === 'phone' ? 'chrome-pill-active' : 'chrome-pill-idle'
           }`}
         >
-          <Phone className="w-3.5 h-3.5" />
+          <Phone className="w-3.5 h-3.5 shrink-0" />
           Phone OTP
         </button>
       </div>
@@ -134,17 +145,18 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({ onSuccess }) => {
         <form onSubmit={handleSendOtp} className="space-y-2">
           <div className="flex flex-col sm:flex-row gap-2">
             <input
+              ref={contactInputRef}
               required
               type={channel === 'email' ? 'email' : 'tel'}
               value={contact}
               onChange={(e) => setContact(e.target.value)}
               placeholder={channel === 'email' ? 'you@example.com' : '+91 98765 43210'}
-              className="flex-1 rounded-xl bg-[#010101]/70 border border-[#8FA8AD]/30 px-3.5 py-2.5 text-sm text-[#DBEAE5] placeholder:text-[#8FA8AD]/50"
+              className="flex-1 rounded-xl bg-[#010101]/70 border border-[#8FA8AD]/30 px-3.5 py-2.5 text-base text-[#DBEAE5] placeholder:text-[#8FA8AD]/50"
             />
             <button
               type="submit"
               disabled={busy || cooldown > 0 || (Boolean(turnstileSiteKey) && !captchaToken)}
-              className="chrome-surface-btn px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+              className="chrome-surface-btn px-4 py-2.5 min-h-[44px] whitespace-nowrap shrink-0 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               {busy ? 'Sending...' : cooldown > 0 ? `Wait ${cooldown}s` : 'Send OTP'}
             </button>
@@ -166,12 +178,12 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({ onSuccess }) => {
             value={otpCode}
             onChange={(e) => setOtpCode(e.target.value)}
             placeholder="Enter verification code"
-            className="flex-1 rounded-xl bg-[#010101]/70 border border-[#8FA8AD]/30 px-3.5 py-2.5 text-sm text-[#DBEAE5] tracking-widest"
+            className="flex-1 rounded-xl bg-[#010101]/70 border border-[#8FA8AD]/30 px-3.5 py-2.5 text-base text-[#DBEAE5] tracking-widest"
           />
           <button
             type="submit"
             disabled={busy}
-            className="chrome-pill-active px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+            className="chrome-pill-active px-4 py-2.5 min-h-[44px] whitespace-nowrap shrink-0 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
           >
             {busy ? 'Verifying...' : 'Verify & Sign In'}
           </button>
@@ -181,7 +193,7 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({ onSuccess }) => {
               setOtpSent(false);
               setError(null);
             }}
-            className="chrome-pill-idle px-3 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+            className="chrome-pill-idle px-3 py-2.5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
           >
             Back
           </button>

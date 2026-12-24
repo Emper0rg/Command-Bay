@@ -7,6 +7,10 @@
   --neural-mist: #8fa8ad;
   --synapse-white: #dbeae5;
   --alert-red: #ff3b3b;
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
 }
 
 * {
@@ -39,7 +43,7 @@ body,
 /* Ambient NORVEX dark atmospheric backdrop + halftone dot matrices from Glass reference */
 .norvex-canvas {
   position: relative;
-  min-height: 100vh;
+  min-height: 100dvh;
   background:
     radial-gradient(62% 48% at 86% 6%, rgba(61, 97, 109, 0.28) 0%, rgba(22, 35, 41, 0.14) 42%, transparent 74%),
     radial-gradient(48% 44% at 10% 94%, rgba(22, 35, 41, 0.45) 0%, transparent 72%),

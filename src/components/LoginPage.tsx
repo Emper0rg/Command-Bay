@@ -9,16 +9,25 @@ interface LoginPageProps {
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onContinueOffline }) => {
   return (
-    <div className="norvex-canvas flex items-center justify-center px-4 py-10">
+    <div
+      className="norvex-canvas flex flex-col justify-center items-center overflow-y-auto"
+      style={{
+        minHeight: '100dvh',
+        paddingTop: 'max(20px, env(safe-area-inset-top, 0px))',
+        paddingRight: 'max(16px, env(safe-area-inset-right, 0px))',
+        paddingBottom: 'max(24px, env(safe-area-inset-bottom, 0px))',
+        paddingLeft: 'max(16px, env(safe-area-inset-left, 0px))',
+      }}
+    >
       <div className="halftone-tr anim-halftone" />
       <div className="halftone-bl anim-halftone" />
       <div className="halftone-mid anim-halftone" />
 
-      <div className="relative z-10 w-full max-w-md glass-card anim-rise p-6 sm:p-8 space-y-6">
+      <div className="relative z-10 w-full max-w-md my-auto glass-card anim-rise p-5 sm:p-8 space-y-5 sm:space-y-6">
         <div className="flex flex-col items-center text-center gap-3">
-          <ChromeEmblem className="w-14 h-14 anim-emblem" />
+          <ChromeEmblem className="w-12 h-12 sm:w-14 sm:h-14 anim-emblem" />
           <div className="anim-rise anim-delay-1">
-            <div className="text-3xl sm:text-4xl leading-none text-[#DBEAE5]">
+            <div className="text-2xl sm:text-4xl leading-none text-[#DBEAE5]">
               <span className="font-doto">COMMAND</span>{' '}
               <span className="font-serif-italic">Bay</span>
             </div>
@@ -36,7 +45,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onContinueOffline }) => {
               Private RLS Sync
             </span>
           </div>
-          <OtpAuthPanel />
+          <OtpAuthPanel autoFocusContact />
         </div>
 
         {onContinueOffline && (
@@ -44,7 +53,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onContinueOffline }) => {
             <button
               type="button"
               onClick={onContinueOffline}
-              className="text-xs text-[#8FA8AD] hover:text-[#DBEAE5] underline underline-offset-4 cursor-pointer"
+              className="text-xs text-[#8FA8AD] hover:text-[#DBEAE5] underline underline-offset-4 cursor-pointer min-h-[44px] px-3"
             >
               Continue in local offline mode
             </button>
