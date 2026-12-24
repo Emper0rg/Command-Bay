@@ -1,0 +1,457 @@
+import { useEffect, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { Cloud, CloudOff, UserCircle2, WifiOff } from 'lucide-react';
+import { AddModal } from './components/AddModal';
+import { AuthModal } from './components/AuthModal';
+import { ChromeEmblem } from './components/ChromeAssets';
+import { ItemDetailModal } from './components/ItemDetailModal';
+import {
+  ArchiveView,
+  HomeView,
+  JournalView,
+  MilestoneCardsView,
+  TasksView,
+  ToBuyView,
+} from './components/SectionViews';
+import { formatHeaderDate } from './data/seed';
+import { isSupabaseConfigured, supabase } from './lib/supabaseClient';
+import { useTrackerStore } from './state/useTrackerStore';
+import type { ItemKind, NavView, TrackerItem } from './types/tracker';
+
+const DESKTOP_NAV: { id: NavView; label: string }[] = [
+  { id: 'home', label: 'Home' },
+  { id: 'tasks', label: 'Tasks' },
+  { id: 'goals', label: 'Goals' },
+  { id: 'to_buy', label: 'To-buy' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'journal', label: 'Journal' },
+  { id: 'archive', label: 'Archive' },
+];
+
+const IPAD_BOTTOM_NAV: { id: NavView; label: string }[] = [
+  { id: 'home', label: 'Home' },
+  { id: 'tasks', label: 'Tasks' },
+  { id: 'goals', label: 'Goals' },
+  { id: 'to_buy', label: 'To-buy' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'archive', label: 'Archive' },
+];
+
+export function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [view, setView] = useState<NavView>('home');
+  const [addOpen, setAddOpen] = useState(false);
+  const [addDefaultKind, setAddDefaultKind] = useState<ItemKind>('task');
+  const [authOpen, setAuthOpen] = useState(false);
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data.user ?? null);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => {
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  const {
+    store,
+    syncState,
+    metrics,
+    addItem,
+    toggleTask,
+    toggleStep,
+    addStep,
+    updateSavings,
+    markBought,
+    restoreItem,
+    dropItem,
+    deleteItem,
+    updateItem,
+    upsertJournalEntry,
+    addSubgroup,
+    removeSubgroup,
+    setCurrencySymbol,
+    exportJson,
+    importJson,
+  } = useTrackerStore(user?.id ?? null);
+
+  const selectedItem: TrackerItem | null =
+    store.items.find((i) => i.id === selectedItemId) ?? null;
+
+  const openAddModal = (kind: ItemKind = 'task') => {
+    setAddDefaultKind(kind);
+    setAddOpen(true);
+  };
+
+  const syncIcon =
+    syncState.status === 'offline' ? (
+      <WifiOff className="w-3.5 h-3.5 text-[#FF3B3B]" />
+    ) : user ? (
+      <Cloud className="w-3.5 h-3.5 text-[#5EA3B5]" />
+    ) : (
+      <CloudOff className="w-3.5 h-3.5 text-[#8FA8AD]" />
+    );
+
+  return (
+    <div className="norvex-canvas">
+      {/* Ambient Glass halftone dot layers */}
+      <div className="halftone-tr" />
+      <div className="halftone-bl" />
+      <div className="halftone-mid" />
+
+      <div className="relative z-10 max-w-[1360px] mx-auto min-h-screen flex flex-col px-3.5 sm:px-5 pt-4 pb-24 xl:pb-6 gap-3.5">
+        {/* HEADER */}
+        <header className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setView('home')}
+            className="flex items-center gap-2.5 flex-1 text-left cursor-pointer min-w-0"
+          >
+            <ChromeEmblem className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
+            <div className="min-w-0">
+              <div className="text-[26px] sm:text-[30px] leading-none text-[#DBEAE5] truncate">
+                <span className="font-doto">COMMAND</span>{' '}
+                <span className="font-serif-italic">Bay</span>
+              </div>
+              <div className="font-doto text-xs sm:text-[13px] text-[#8FA8AD] mt-1">
+                {formatHeaderDate(new Date())}
+              </div>
+            </div>
+          </button>
+
+          {/* Laptop (>=1200px / xl) Full Pill Nav */}
+          <nav className="hidden xl:flex items-center gap-2" aria-label="Primary">
+            {DESKTOP_NAV.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setView(tab.id)}
+                className={`px-3.5 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
+                  view === tab.id ? 'chrome-pill-active' : 'chrome-pill-idle'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => openAddModal('task')}
+              className="chrome-add-btn px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer"
+            >
+              + Add
+            </button>
+            <button
+              type="button"
+              onClick={() => setAuthOpen(true)}
+              className="chrome-pill-idle px-3 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              title="Account, OTP Sync & Backup"
+            >
+              {syncIcon}
+              <span className="hidden 2xl:inline">
+                {user ? 'Synced' : 'Sign in'}
+              </span>
+            </button>
+          </nav>
+
+          {/* iPad (700..1199px / md..xl) Compact Top Actions */}
+          <div className="hidden md:flex xl:hidden items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setView('journal')}
+              className={`px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer ${
+                view === 'journal' ? 'chrome-pill-active' : 'chrome-pill-idle'
+              }`}
+            >
+              Journal
+            </button>
+            <button
+              type="button"
+              onClick={() => openAddModal('task')}
+              className="chrome-add-btn px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer"
+            >
+              + Add
+            </button>
+            <button
+              type="button"
+              onClick={() => setAuthOpen(true)}
+              className="chrome-pill-idle p-2 rounded-full cursor-pointer"
+              aria-label="Account and sync"
+            >
+              {syncIcon}
+            </button>
+          </div>
+
+          {/* Mobile (<768px) Sync / Account Pill */}
+          <div className="flex md:hidden items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setAuthOpen(true)}
+              className="chrome-pill-idle px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              {syncIcon}
+              <UserCircle2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </header>
+
+        {/* MAIN VIEW */}
+        <main className="flex-1">
+          {view === 'home' && (
+            <HomeView
+              items={store.items}
+              subgroups={store.subgroups}
+              metrics={metrics}
+              currencySymbol={store.currencySymbol}
+              onSelectItem={(item) => setSelectedItemId(item.id)}
+              onToggleTask={toggleTask}
+              onToggleStep={toggleStep}
+              onAddStep={addStep}
+              onUpdateSavings={updateSavings}
+              onMarkBought={markBought}
+              onRestoreItem={restoreItem}
+              onDeleteItem={deleteItem}
+              onOpenAdd={openAddModal}
+            />
+          )}
+
+          {view === 'tasks' && (
+            <TasksView
+              items={store.items}
+              subgroups={store.subgroups}
+              onToggleTask={toggleTask}
+              onSelectItem={(item) => setSelectedItemId(item.id)}
+              onOpenAdd={openAddModal}
+            />
+          )}
+
+          {view === 'goals' && (
+            <MilestoneCardsView
+              kind="goal"
+              items={store.items}
+              onToggleStep={toggleStep}
+              onAddStep={addStep}
+              onSelectItem={(item) => setSelectedItemId(item.id)}
+              onOpenAdd={openAddModal}
+            />
+          )}
+
+          {view === 'to_buy' && (
+            <ToBuyView
+              items={store.items}
+              currencySymbol={store.currencySymbol}
+              totalStillToBuy={metrics.totalStillToBuy}
+              onUpdateSavings={updateSavings}
+              onMarkBought={markBought}
+              onSelectItem={(item) => setSelectedItemId(item.id)}
+              onOpenAdd={openAddModal}
+            />
+          )}
+
+          {view === 'skills' && (
+            <MilestoneCardsView
+              kind="skill"
+              items={store.items}
+              onToggleStep={toggleStep}
+              onAddStep={addStep}
+              onSelectItem={(item) => setSelectedItemId(item.id)}
+              onOpenAdd={openAddModal}
+            />
+          )}
+
+          {view === 'journal' && (
+            <JournalView
+              entries={store.journalEntries}
+              completionLogs={store.completionLogs}
+              onUpsertEntry={upsertJournalEntry}
+            />
+          )}
+
+          {view === 'archive' && (
+            <ArchiveView
+              items={store.items}
+              onRestoreItem={restoreItem}
+              onDeleteItem={deleteItem}
+              onSelectItem={(item) => setSelectedItemId(item.id)}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* iPad Bottom Pill Bar (700..1199px / md..xl) */}
+      <nav
+        className="hidden md:flex xl:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30 gap-1.5 px-3 py-2 rounded-full glass-card"
+        aria-label="Tablet navigation"
+      >
+        {IPAD_BOTTOM_NAV.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setView(tab.id)}
+            className={`px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer ${
+              view === tab.id ? 'chrome-pill-active' : 'chrome-pill-idle'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
+
+      {/* Phone (<768px / md) Fixed 5-Tab Bottom Bar matching Nothing 4a mockup */}
+      <nav
+        className="flex md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#8FA8AD]/25 bg-[#010101]/95 backdrop-blur-md"
+        aria-label="Mobile navigation"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setView('home');
+            setMoreMenuOpen(false);
+          }}
+          className={`flex-1 py-3.5 text-xs font-bold cursor-pointer ${
+            view === 'home' ? 'text-[#DBEAE5]' : 'text-[#8FA8AD]'
+          }`}
+        >
+          Home
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setView('journal');
+            setMoreMenuOpen(false);
+          }}
+          className={`flex-1 py-3.5 text-xs font-bold cursor-pointer ${
+            view === 'journal' ? 'text-[#DBEAE5]' : 'text-[#8FA8AD]'
+          }`}
+        >
+          Journal
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setMoreMenuOpen(false);
+            openAddModal('task');
+          }}
+          className="flex-1 py-3.5 text-xs font-bold text-[#FF3B3B] cursor-pointer"
+        >
+          + Add
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setView('archive');
+            setMoreMenuOpen(false);
+          }}
+          className={`flex-1 py-3.5 text-xs font-bold cursor-pointer ${
+            view === 'archive' ? 'text-[#DBEAE5]' : 'text-[#8FA8AD]'
+          }`}
+        >
+          Archive
+        </button>
+        <button
+          type="button"
+          onClick={() => setMoreMenuOpen((v) => !v)}
+          className={`flex-1 py-3.5 text-xs font-bold cursor-pointer ${
+            ['tasks', 'goals', 'to_buy', 'skills'].includes(view) || moreMenuOpen
+              ? 'text-[#DBEAE5]'
+              : 'text-[#8FA8AD]'
+          }`}
+        >
+          More
+        </button>
+      </nav>
+
+      {/* Phone "More" Drawer */}
+      {moreMenuOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-20 bg-black/60"
+          onClick={() => setMoreMenuOpen(false)}
+        >
+          <div
+            className="glass-card fixed bottom-16 right-3 left-3 p-4 grid grid-cols-2 gap-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {(
+              [
+                ['tasks', 'Tasks'],
+                ['goals', 'Goals'],
+                ['to_buy', 'To-buy'],
+                ['skills', 'Skills'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setView(id);
+                  setMoreMenuOpen(false);
+                }}
+                className={`py-2.5 px-3 rounded-full text-xs font-bold cursor-pointer ${
+                  view === id ? 'chrome-pill-active' : 'chrome-pill-idle'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setMoreMenuOpen(false);
+                setAuthOpen(true);
+              }}
+              className="col-span-2 py-2.5 px-3 rounded-full text-xs font-bold chrome-surface-btn cursor-pointer"
+            >
+              Sync, OTP Sign-in &amp; Backup
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modals */}
+      <AddModal
+        open={addOpen}
+        defaultKind={addDefaultKind}
+        subgroups={store.subgroups}
+        currencySymbol={store.currencySymbol}
+        onClose={() => setAddOpen(false)}
+        onCreate={addItem}
+      />
+
+      <ItemDetailModal
+        item={selectedItem}
+        currencySymbol={store.currencySymbol}
+        onClose={() => setSelectedItemId(null)}
+        onToggleTask={toggleTask}
+        onToggleStep={toggleStep}
+        onAddStep={addStep}
+        onUpdateSavings={updateSavings}
+        onMarkBought={markBought}
+        onUpdateItem={updateItem}
+        onDropItem={dropItem}
+        onRestoreItem={restoreItem}
+        onDeleteItem={deleteItem}
+      />
+
+      <AuthModal
+        open={authOpen}
+        user={user}
+        syncState={syncState}
+        subgroups={store.subgroups}
+        currencySymbol={store.currencySymbol}
+        onClose={() => setAuthOpen(false)}
+        onAddSubgroup={addSubgroup}
+        onRemoveSubgroup={removeSubgroup}
+        onCurrencyChange={setCurrencySymbol}
+        onExportJson={exportJson}
+        onImportJson={importJson}
+      />
+    </div>
+  );
+}
+
+export default App;

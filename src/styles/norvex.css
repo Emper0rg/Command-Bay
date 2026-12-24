@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+:root {
+  --neural-black: #010101;
+  --deep-signal: #162329;
+  --cryo-slate: #3d616d;
+  --neural-mist: #8fa8ad;
+  --synapse-white: #dbeae5;
+  --alert-red: #ff3b3b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  background-color: var(--neural-black);
+  color: var(--synapse-white);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-doto {
+  font-family: "Doto", monospace;
+  font-weight: 900;
+}
+
+.font-serif-italic {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* Ambient NORVEX dark atmospheric backdrop + halftone dot matrices from Glass reference */
+.norvex-canvas {
+  position: relative;
+  min-height: 100vh;
+  background:
+    radial-gradient(62% 48% at 86% 6%, rgba(61, 97, 109, 0.28) 0%, rgba(22, 35, 41, 0.14) 42%, transparent 74%),
+    radial-gradient(48% 44% at 10% 94%, rgba(22, 35, 41, 0.45) 0%, transparent 72%),
+    var(--neural-black);
+  overflow-x: hidden;
+}
+
+.halftone-tr {
+  position: fixed;
+  right: -160px;
+  top: -180px;
+  width: 620px;
+  height: 620px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(219, 234, 229, 0.92) 2.5px, transparent 3.2px) 0 0 / 9px 9px;
+  opacity: 0.34;
+  -webkit-mask-image: radial-gradient(closest-side, #000 10%, transparent);
+  mask-image: radial-gradient(closest-side, #000 10%, transparent);
+}
+
+.halftone-bl {
+  position: fixed;
+  left: -200px;
+  bottom: -200px;
+  width: 560px;
+  height: 560px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(143, 168, 173, 0.88) 1.6px, transparent 2.2px) 0 0 / 7px 7px;
+  opacity: 0.32;
+  -webkit-mask-image: radial-gradient(closest-side, #000 10%, transparent);
+  mask-image: radial-gradient(closest-side, #000 10%, transparent);
+}
+
+.halftone-mid {
+  position: fixed;
+  left: 34%;
+  top: 28%;
+  width: 440px;
+  height: 440px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(143, 168, 173, 0.72) 1.5px, transparent 2.1px) 0 0 / 12px 12px;
+  opacity: 0.2;
+  -webkit-mask-image: radial-gradient(closest-side, #000 10%, transparent);
+  mask-image: radial-gradient(closest-side, #000 10%, transparent);
+}
+
+/* Frosted Glass Surface with Liquid Chrome Edge */
+.glass-card {
+  position: relative;
+  background: linear-gradient(
+    160deg,
+    rgba(22, 35, 41, 0.62) 0%,
+    rgba(10, 16, 19, 0.72) 55%,
+    rgba(1, 1, 1, 0.78) 100%
+  );
+  border: 1px solid rgba(143, 168, 173, 0.24);
+  border-radius: 20px;
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  box-shadow:
+    inset 0 1px 0 rgba(219, 234, 229, 0.26),
+    inset 0 -1px 0 rgba(61, 97, 109, 0.14),
+    0 14px 42px rgba(0, 0, 0, 0.55);
+}
+
+.glass-card-subtle {
+  background: rgba(22, 35, 41, 0.44);
+  border: 1px solid rgba(143, 168, 173, 0.18);
+  border-radius: 14px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Chrome Metallic Pill & CTA */
+.chrome-pill-active {
+  background: linear-gradient(135deg, #dbeae5 0%, #9eb6bc 48%, #dbeae5 100%);
+  color: #010101;
+  border: 1px solid rgba(219, 234, 229, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 4px 16px rgba(143, 168, 173, 0.22);
+}
+
+.chrome-pill-idle {
+  background: rgba(22, 35, 41, 0.58);
+  color: var(--synapse-white);
+  border: 1px solid rgba(143, 168, 173, 0.28);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(219, 234, 229, 0.12);
+}
+
+.chrome-pill-idle:hover {
+  background: rgba(61, 97, 109, 0.42);
+  border-color: rgba(219, 234, 229, 0.45);
+}
+
+.chrome-add-btn {
+  background: linear-gradient(135deg, #ff5449 0%, #ff3b3b 55%, #d92626 100%);
+  color: #010101;
+  border: 1px solid rgba(255, 210, 206, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 4px 18px rgba(255, 59, 59, 0.28);
+}
+
+.chrome-add-btn:hover {
+  filter: brightness(1.07);
+}
+
+.chrome-surface-btn {
+  background: linear-gradient(180deg, rgba(61, 97, 109, 0.48) 0%, rgba(22, 35, 41, 0.75) 100%);
+  color: var(--synapse-white);
+  border: 1px solid rgba(143, 168, 173, 0.36);
+  box-shadow: inset 0 1px 0 rgba(219, 234, 229, 0.24);
+}
+
+.chrome-surface-btn:hover {
+  border-color: rgba(219, 234, 229, 0.6);
+}
+
+/* Dot-matrix progress bar matching Glass mockups */
+.dot-track {
+  height: 10px;
+  background: radial-gradient(circle, rgba(143, 168, 173, 0.32) 1.5px, transparent 2.1px) 0 0 / 8px 10px;
+}
+
+.dot-fill-synapse {
+  height: 10px;
+  background: radial-gradient(circle, #dbeae5 3px, transparent 3.6px) 0 0 / 8px 10px;
+}
+
+.dot-fill-cryo {
+  height: 10px;
+  background: radial-gradient(circle, #6da4b4 3px, transparent 3.6px) 0 0 / 8px 10px;
+}
+
+/* Custom thin scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(143, 168, 173, 0.3);
+  border-radius: 999px;
+}

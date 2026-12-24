@@ -1,0 +1,116 @@
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
+import type { TrackerStoreData } from '../types/tracker';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const supabaseKey =
+  (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ||
+  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined);
+
+export const turnstileSiteKey =
+  (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() || '';
+
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
+
+export const supabase: SupabaseClient | null = isSupabaseConfigured
+  ? createClient(supabaseUrl!, supabaseKey!, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
+    })
+  : null;
+
+export async function sendEmailOtp(email: string, captchaToken?: string | null) {
+  if (!supabase) throw new Error('Cloud sync is not configured yet.');
+  const { error } = await supabase.auth.signInWithOtp({
+    email: email.trim(),
+    options: {
+      shouldCreateUser: true,
+      ...(captchaToken ? { captchaToken } : {}),
+    },
+  });
+  if (error) throw error;
+}
+
+export async function verifyEmailOtp(email: string, token: string) {
+  if (!supabase) throw new Error('Cloud sync is not configured yet.');
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: email.trim(),
+    token: token.trim(),
+    type: 'email',
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function sendPhoneOtp(phone: string, captchaToken?: string | null) {
+  if (!supabase) throw new Error('Cloud sync is not configured yet.');
+  const { error } = await supabase.auth.signInWithOtp({
+    phone: phone.trim(),
+    options: {
+      shouldCreateUser: true,
+      ...(captchaToken ? { captchaToken } : {}),
+    },
+  });
+  if (error) throw error;
+}
+
+export async function verifyPhoneOtp(phone: string, token: string) {
+  if (!supabase) throw new Error('Cloud sync is not configured yet.');
+  const { data, error } = await supabase.auth.verifyOtp({
+    phone: phone.trim(),
+    token: token.trim(),
+    type: 'sms',
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function signOutUser() {
+  if (!supabase) return;
+  await supabase.auth.signOut();
+}
+
+export async function getCurrentUser(): Promise<User | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getUser();
+  return data.user ?? null;
+}
+
+export async function pullRemoteWorkspace(userId: string): Promise<{
+  data: TrackerStoreData;
+  updatedAt: string;
+} | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('user_workspaces')
+    .select('payload, updated_at')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data || !data.payload) return null;
+  return {
+    data: data.payload as TrackerStoreData,
+    updatedAt: data.updated_at as string,
+  };
+}
+
+export async function pushRemoteWorkspace(
+  userId: string,
+  payload: TrackerStoreData,
+): Promise<string> {
+  if (!supabase) throw new Error('Supabase not configured');
+  const now = new Date().toISOString();
+  const { error } = await supabase.from('user_workspaces').upsert(
+    {
+      user_id: userId,
+      payload,
+      updated_at: now,
+    },
+    { onConflict: 'user_id' },
+  );
+  if (error) throw error;
+  return now;
+}

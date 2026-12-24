@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="norvex-chrome" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="28%" stop-color="#DBEAE5" />
+      <stop offset="56%" stop-color="#3D616D" />
+      <stop offset="82%" stop-color="#8FA8AD" />
+      <stop offset="100%" stop-color="#DBEAE5" />
+    </linearGradient>
+    <radialGradient id="norvex-core-node" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="45%" stop-color="#5EA3B5" />
+      <stop offset="100%" stop-color="#162329" />
+    </radialGradient>
+  </defs>
+  <path
+    d="M 37.75 11.62 A 18.5 18.5 0 1 0 37.75 36.38 A 2.75 2.75 0 0 0 33.66 32.70 A 13 13 0 1 1 33.66 15.30 A 2.75 2.75 0 0 0 37.75 11.62 Z"
+    fill="none"
+    stroke="url(#norvex-chrome)"
+    stroke-width="2.4"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M 28.4 17.6 A 7.8 7.8 0 1 0 29.8 29.2"
+    fill="none"
+    stroke="url(#norvex-chrome)"
+    stroke-width="2.1"
+    stroke-linecap="round"
+  />
+  <circle
+    cx="33.5"
+    cy="24"
+    r="3.1"
+    fill="url(#norvex-core-node)"
+    stroke="#DBEAE5"
+    stroke-width="0.55"
+  />
+</svg>
