@@ -27,6 +27,7 @@ export async function sendEmailOtp(email: string, captchaToken?: string | null) 
     email: email.trim(),
     options: {
       shouldCreateUser: true,
+      emailRedirectTo: window.location.origin,
       ...(captchaToken ? { captchaToken } : {}),
     },
   });
