@@ -101,7 +101,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <div>
                 <div className="flex items-center gap-1.5 text-sm font-semibold text-[#DBEAE5]">
                   <ShieldCheck className="w-4 h-4 text-[#5EA3B5]" />
-                  <span>{user.email || user.phone || 'Authenticated User'}</span>
+                  <span>{user.email || 'Authenticated User'}</span>
                 </div>
                 <p className="text-xs text-[#8FA8AD] mt-0.5">
                   Offline edits queue automatically and sync across Laptop, iPad &amp; Phone.

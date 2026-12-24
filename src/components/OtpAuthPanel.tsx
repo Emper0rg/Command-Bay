@@ -1,13 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mail, Phone } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import {
   isSupabaseConfigured,
   sendEmailOtp,
-  sendPhoneOtp,
   toSafeAuthError,
   turnstileSiteKey,
   verifyEmailOtp,
-  verifyPhoneOtp,
 } from '../lib/supabaseClient';
 import { TurnstileWidget } from './TurnstileWidget';
 
@@ -20,8 +18,7 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
   autoFocusContact = false,
   onSuccess,
 }) => {
-  const [channel, setChannel] = useState<'email' | 'phone'>('email');
-  const [contact, setContact] = useState('');
+  const [email, setEmail] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,11 +27,11 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
   const [cooldown, setCooldown] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const contactInputRef = useRef<HTMLInputElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (autoFocusContact && !otpSent) {
-      contactInputRef.current?.focus();
+      emailInputRef.current?.focus();
     }
   }, [autoFocusContact, otpSent]);
 
@@ -48,26 +45,18 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
     e.preventDefault();
     setError(null);
     setMessage(null);
-    if (!contact.trim() || cooldown > 0) return;
+    if (!email.trim() || cooldown > 0) return;
     if (turnstileSiteKey && !captchaToken) {
       setError('Please complete the verification check first.');
       return;
     }
     setBusy(true);
     try {
-      if (channel === 'email') {
-        await sendEmailOtp(contact, captchaToken);
-      } else {
-        await sendPhoneOtp(contact, captchaToken);
-      }
+      await sendEmailOtp(email, captchaToken);
       setOtpSent(true);
       setCooldown(60);
       setCaptchaReset((n) => n + 1);
-      setMessage(
-        channel === 'email'
-          ? 'Verification code sent to your email.'
-          : 'SMS verification code sent to your phone.',
-      );
+      setMessage('Verification code sent to your email.');
     } catch (err) {
       setCaptchaReset((n) => n + 1);
       setError(toSafeAuthError(err, 'Could not send verification code.'));
@@ -83,11 +72,7 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
     if (!otpCode.trim() || busy) return;
     setBusy(true);
     try {
-      if (channel === 'email') {
-        await verifyEmailOtp(contact, otpCode);
-      } else {
-        await verifyPhoneOtp(contact, otpCode);
-      }
+      await verifyEmailOtp(email, otpCode);
       setMessage('Signed in. Opening your workspace...');
       setOtpSent(false);
       setOtpCode('');
@@ -105,53 +90,26 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
         <div className="mb-3 rounded-xl border border-[#8FA8AD]/25 bg-[#010101]/60 p-3 text-xs text-[#8FA8AD]">
           Running in <strong className="text-[#DBEAE5]">Offline Local Mode</strong>. Add{' '}
           <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to
-          enable live Email &amp; Phone OTP sync across devices.
+          enable live Email OTP sync across devices.
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2 mb-3">
-        <button
-          type="button"
-          onClick={() => {
-            setChannel('email');
-            setOtpSent(false);
-            setError(null);
-            setMessage(null);
-          }}
-          className={`py-2 px-2.5 min-h-[40px] rounded-full text-xs font-bold whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-            channel === 'email' ? 'chrome-pill-active' : 'chrome-pill-idle'
-          }`}
-        >
-          <Mail className="w-3.5 h-3.5 shrink-0" />
-          Email OTP
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setChannel('phone');
-            setOtpSent(false);
-            setError(null);
-            setMessage(null);
-          }}
-          className={`py-2 px-2.5 min-h-[40px] rounded-full text-xs font-bold whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-            channel === 'phone' ? 'chrome-pill-active' : 'chrome-pill-idle'
-          }`}
-        >
-          <Phone className="w-3.5 h-3.5 shrink-0" />
-          Phone OTP
-        </button>
+      <div className="mb-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold chrome-pill-active">
+        <Mail className="w-3.5 h-3.5 shrink-0" />
+        Email OTP
       </div>
 
       {!otpSent ? (
         <form onSubmit={handleSendOtp} className="space-y-2">
           <div className="flex flex-col sm:flex-row gap-2">
             <input
-              ref={contactInputRef}
+              ref={emailInputRef}
               required
-              type={channel === 'email' ? 'email' : 'tel'}
-              value={contact}
-              onChange={(e) => setContact(e.target.value)}
-              placeholder={channel === 'email' ? 'you@example.com' : '+91 98765 43210'}
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
               className="flex-1 rounded-xl bg-[#010101]/70 border border-[#8FA8AD]/30 px-3.5 py-2.5 text-base text-[#DBEAE5] placeholder:text-[#8FA8AD]/50"
             />
             <button

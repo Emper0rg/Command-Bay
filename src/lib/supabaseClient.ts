@@ -46,29 +46,6 @@ export async function verifyEmailOtp(email: string, token: string) {
   return data;
 }
 
-export async function sendPhoneOtp(phone: string, captchaToken?: string | null) {
-  if (!supabase) throw new Error('Cloud sync is not configured yet.');
-  const { error } = await supabase.auth.signInWithOtp({
-    phone: phone.trim(),
-    options: {
-      shouldCreateUser: true,
-      ...(captchaToken ? { captchaToken } : {}),
-    },
-  });
-  if (error) throw error;
-}
-
-export async function verifyPhoneOtp(phone: string, token: string) {
-  if (!supabase) throw new Error('Cloud sync is not configured yet.');
-  const { data, error } = await supabase.auth.verifyOtp({
-    phone: phone.trim(),
-    token: token.trim(),
-    type: 'sms',
-  });
-  if (error) throw error;
-  return data;
-}
-
 export function toSafeAuthError(err: unknown, fallback: string): string {
   const msg = err instanceof Error ? err.message.toLowerCase() : '';
   if (msg.includes('rate') || msg.includes('too many') || msg.includes('429')) {

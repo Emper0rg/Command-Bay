@@ -28,7 +28,7 @@ export const LoginPage: React.FC = () => {
               <span className="font-serif-italic">Bay</span>
             </div>
             <p className="text-xs sm:text-sm text-[#8FA8AD] mt-2">
-              Sign in with Email or Phone OTP to open your private tasks, goals, wishlist, and journal across devices.
+              Sign in with Email OTP to open your private tasks, goals, wishlist, and journal across devices.
             </p>
           </div>
         </div>
