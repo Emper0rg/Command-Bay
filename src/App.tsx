@@ -5,6 +5,7 @@ import { AddModal } from './components/AddModal';
 import { AuthModal } from './components/AuthModal';
 import { ChromeEmblem } from './components/ChromeAssets';
 import { ItemDetailModal } from './components/ItemDetailModal';
+import { LoginPage } from './components/LoginPage';
 import {
   ArchiveView,
   HomeView,
@@ -39,6 +40,8 @@ const IPAD_BOTTOM_NAV: { id: NavView; label: string }[] = [
 
 export function App() {
   const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
+  const [allowOfflineLocal, setAllowOfflineLocal] = useState(false);
   const [view, setView] = useState<NavView>('home');
   const [addOpen, setAddOpen] = useState(false);
   const [addDefaultKind, setAddDefaultKind] = useState<ItemKind>('task');
@@ -47,12 +50,17 @@ export function App() {
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data.user ?? null);
+    if (!isSupabaseConfigured || !supabase) {
+      setAuthReady(true);
+      return;
+    }
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user ?? null);
+      setAuthReady(true);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      setAuthReady(true);
     });
     return () => {
       sub.subscription.unsubscribe();
@@ -97,6 +105,27 @@ export function App() {
     ) : (
       <CloudOff className="w-3.5 h-3.5 text-[#8FA8AD]" />
     );
+
+  if (!authReady) {
+    return (
+      <div className="norvex-canvas flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <ChromeEmblem className="w-12 h-12 animate-pulse" />
+          <div className="font-doto text-sm text-[#8FA8AD]">COMMAND BAY</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user && !allowOfflineLocal) {
+    return (
+      <LoginPage
+        onContinueOffline={
+          !isSupabaseConfigured ? () => setAllowOfflineLocal(true) : undefined
+        }
+      />
+    );
+  }
 
   return (
     <div className="norvex-canvas">
