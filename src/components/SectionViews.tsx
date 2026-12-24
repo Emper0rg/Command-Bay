@@ -322,7 +322,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     <div className="flex flex-col gap-3.5">
       {/* Top Row: Rings + THIS WEEK */}
       <div className="flex flex-col xl:flex-row gap-3.5">
-        <div className="glass-card px-2 py-3 sm:px-4 sm:py-4 flex-1 flex items-center justify-around gap-1">
+        <div className="glass-card anim-rise anim-delay-1 px-2 py-3 sm:px-4 sm:py-4 flex-1 flex items-center justify-around gap-1">
           <div className="sm:hidden flex items-center justify-around w-full gap-1">
             <TelemetryRing label="Tasks" percent={metrics.tasksPct} accent="cryo" size="sm" />
             <TelemetryRing label="Goals" percent={metrics.goalsPct} accent="synapse" size="sm" />
@@ -337,14 +337,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </div>
 
-        <div className="glass-card px-5 py-4 flex flex-col justify-center gap-2.5 xl:min-w-[260px]">
+        <div className="glass-card anim-rise anim-delay-2 px-5 py-4 flex flex-col justify-center gap-2.5 xl:min-w-[260px]">
           <h2 className="font-doto text-xl text-[#DBEAE5] m-0">THIS WEEK</h2>
           <WeekDotMatrix columns={metrics.weekColumns} />
         </div>
       </div>
 
       {/* Mobile (<700px / sm) Switcher Pills + Single Active Card (matches Nothing 4a mockup) */}
-      <div className="md:hidden flex flex-col gap-3">
+      <div className="md:hidden flex flex-col gap-3 anim-rise anim-delay-3">
         <div className="flex items-center justify-between gap-1.5">
           {(
             [
@@ -374,12 +374,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Tablet (iPad 700..1199px) & Laptop (>=1200px) Layout */}
       <div className="hidden md:grid md:grid-cols-2 xl:grid-cols-3 gap-3.5 items-stretch">
-        <div>{tasksCard}</div>
-        <div className="flex flex-col gap-3.5">
+        <div className="anim-rise anim-delay-2">{tasksCard}</div>
+        <div className="flex flex-col gap-3.5 anim-rise anim-delay-3">
           <div className="flex-1">{goalsCard}</div>
           <div className="flex-1">{skillsCard}</div>
         </div>
-        <div className="md:col-span-2 xl:col-span-1">{toBuyCard}</div>
+        <div className="md:col-span-2 xl:col-span-1 anim-rise anim-delay-4">{toBuyCard}</div>
       </div>
     </div>
   );

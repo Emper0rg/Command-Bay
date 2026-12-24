@@ -108,6 +108,17 @@ export function uid(prefix = 'id'): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+export function createEmptyStoreData(): TrackerStoreData {
+  return {
+    version: 1,
+    currencySymbol: '₹',
+    subgroups: [],
+    items: [],
+    completionLogs: [],
+    journalEntries: {},
+  };
+}
+
 export const DEFAULT_SUBGROUPS: UserSubgroup[] = [
   { id: 'sg_biz_1', scope: 'business', name: 'Work / Venture A' },
   { id: 'sg_biz_2', scope: 'business', name: 'Side Project' },

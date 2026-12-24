@@ -130,19 +130,19 @@ export function App() {
   return (
     <div className="norvex-canvas">
       {/* Ambient Glass halftone dot layers */}
-      <div className="halftone-tr" />
-      <div className="halftone-bl" />
-      <div className="halftone-mid" />
+      <div className="halftone-tr anim-halftone" />
+      <div className="halftone-bl anim-halftone" />
+      <div className="halftone-mid anim-halftone" />
 
       <div className="relative z-10 max-w-[1360px] mx-auto min-h-screen flex flex-col px-3.5 sm:px-5 pt-4 pb-24 xl:pb-6 gap-3.5">
         {/* HEADER */}
-        <header className="flex items-center gap-2">
+        <header className="flex items-center gap-2 anim-rise">
           <button
             type="button"
             onClick={() => setView('home')}
             className="flex items-center gap-2.5 flex-1 text-left cursor-pointer min-w-0"
           >
-            <ChromeEmblem className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
+            <ChromeEmblem className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 anim-emblem" />
             <div className="min-w-0">
               <div className="text-[26px] sm:text-[30px] leading-none text-[#DBEAE5] truncate">
                 <span className="font-doto">COMMAND</span>{' '}

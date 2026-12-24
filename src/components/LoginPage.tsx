@@ -10,14 +10,14 @@ interface LoginPageProps {
 export const LoginPage: React.FC<LoginPageProps> = ({ onContinueOffline }) => {
   return (
     <div className="norvex-canvas flex items-center justify-center px-4 py-10">
-      <div className="halftone-tr" />
-      <div className="halftone-bl" />
-      <div className="halftone-mid" />
+      <div className="halftone-tr anim-halftone" />
+      <div className="halftone-bl anim-halftone" />
+      <div className="halftone-mid anim-halftone" />
 
-      <div className="relative z-10 w-full max-w-md glass-card p-6 sm:p-8 space-y-6">
+      <div className="relative z-10 w-full max-w-md glass-card anim-rise p-6 sm:p-8 space-y-6">
         <div className="flex flex-col items-center text-center gap-3">
-          <ChromeEmblem className="w-14 h-14" />
-          <div>
+          <ChromeEmblem className="w-14 h-14 anim-emblem" />
+          <div className="anim-rise anim-delay-1">
             <div className="text-3xl sm:text-4xl leading-none text-[#DBEAE5]">
               <span className="font-doto">COMMAND</span>{' '}
               <span className="font-serif-italic">Bay</span>
@@ -28,7 +28,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onContinueOffline }) => {
           </div>
         </div>
 
-        <div className="glass-card-subtle p-4 sm:p-5">
+        <div className="glass-card-subtle anim-rise anim-delay-2 p-4 sm:p-5">
           <div className="flex items-center justify-between mb-3">
             <span className="font-doto text-[11px] text-[#8FA8AD]">VERIFY IDENTITY</span>
             <span className="inline-flex items-center gap-1 text-[11px] text-[#5EA3B5]">

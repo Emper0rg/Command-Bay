@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   advanceDueDate,
   computeItemProgress,
-  createSeedData,
+  createEmptyStoreData,
   isTaskOverdue,
   toDateKey,
   uid,
@@ -51,7 +51,7 @@ export interface NewItemInput {
 }
 
 export function useTrackerStore(userId: string | null) {
-  const [store, setStore] = useState<TrackerStoreData>(() => createSeedData());
+  const [store, setStore] = useState<TrackerStoreData>(() => createEmptyStoreData());
   const [loaded, setLoaded] = useState(false);
   const [syncState, setSyncState] = useState<SyncState>(() => ({
     status: navigator.onLine ? (userId ? 'syncing' : 'local') : 'offline',
@@ -92,7 +92,7 @@ export function useTrackerStore(userId: string | null) {
     let active = true;
     (async () => {
       const local = await loadStoreLocal(userId);
-      let working = local ?? createSeedData();
+      let working = local ?? createEmptyStoreData();
       if (!local) {
         await saveStoreLocal(userId, working);
       }
@@ -239,11 +239,13 @@ export function useTrackerStore(userId: string | null) {
         .filter(Boolean)
         .map((title) => ({ id: uid('st'), title, done: false }));
 
+      const cleanSubgroup = input.subgroup?.trim() || null;
+
       const newItem: TrackerItem = {
         id: uid(input.kind),
         kind: input.kind,
         category: input.category,
-        subgroup: input.subgroup,
+        subgroup: cleanSubgroup,
         title: input.title.trim(),
         notes: (input.notes ?? '').trim(),
         why: input.why?.trim(),
@@ -262,10 +264,32 @@ export function useTrackerStore(userId: string | null) {
         updatedAt: nowIso,
       };
 
-      commit((prev) => ({
-        ...prev,
-        items: [newItem, ...prev.items],
-      }));
+      commit((prev) => {
+        let nextSubgroups = prev.subgroups;
+        if (
+          cleanSubgroup &&
+          (input.category === 'business' ||
+            input.category === 'education' ||
+            input.category === 'hobby')
+        ) {
+          const exists = prev.subgroups.some(
+            (s) =>
+              s.scope === input.category &&
+              s.name.toLowerCase() === cleanSubgroup.toLowerCase(),
+          );
+          if (!exists) {
+            nextSubgroups = [
+              ...prev.subgroups,
+              { id: uid('sg'), scope: input.category, name: cleanSubgroup },
+            ];
+          }
+        }
+        return {
+          ...prev,
+          subgroups: nextSubgroups,
+          items: [newItem, ...prev.items],
+        };
+      });
       return newItem;
     },
     [commit],
@@ -592,7 +616,7 @@ export function useTrackerStore(userId: string | null) {
     const openTasks = allTasks.filter((t) => t.status !== 'done');
     const totalTaskPool = openTasks.length + doneTodayCount;
     const tasksPct =
-      totalTaskPool === 0 ? 100 : Math.round((doneTodayCount / totalTaskPool) * 100);
+      totalTaskPool === 0 ? 0 : Math.round((doneTodayCount / totalTaskPool) * 100);
 
     const activeGoals = store.items.filter(
       (i) => i.kind === 'goal' && i.status !== 'dropped',

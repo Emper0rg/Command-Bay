@@ -61,7 +61,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="glass-card w-full sm:max-w-xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 rounded-t-3xl sm:rounded-[22px]"
+        className="glass-card anim-modal w-full sm:max-w-xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 rounded-t-3xl sm:rounded-[22px]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-5">

@@ -100,7 +100,7 @@ export const AddModal: React.FC<AddModalProps> = ({
     onCreate({
       kind,
       category,
-      subgroup: subgroup || availableSubgroups[0]?.name || null,
+      subgroup: subgroup.trim() || null,
       title: title.trim(),
       notes,
       why: kind === 'goal' ? why : undefined,
@@ -122,7 +122,7 @@ export const AddModal: React.FC<AddModalProps> = ({
       onClick={resetAndClose}
     >
       <div
-        className="glass-card w-full sm:max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 rounded-t-3xl sm:rounded-[22px]"
+        className="glass-card anim-modal w-full sm:max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 rounded-t-3xl sm:rounded-[22px]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -214,22 +214,27 @@ export const AddModal: React.FC<AddModalProps> = ({
                 </div>
               </div>
 
-              {availableSubgroups.length > 0 && (
+              {(taskCategory === 'business' || taskCategory === 'education') && (
                 <div>
                   <label className="block text-[11px] font-doto text-[#8FA8AD] mb-1.5">
-                    SUBGROUP
+                    SUBGROUP / CATEGORY (OPTIONAL)
                   </label>
-                  <select
-                    value={subgroup || availableSubgroups[0]?.name || ''}
+                  <input
+                    list="task-subgroup-list"
+                    value={subgroup}
                     onChange={(e) => setSubgroup(e.target.value)}
-                    className="w-full rounded-xl bg-[#0b1316] border border-[#8FA8AD]/30 px-3 py-2 text-sm text-[#DBEAE5]"
-                  >
+                    placeholder={
+                      taskCategory === 'business'
+                        ? 'e.g. Venture, Client, Ops'
+                        : 'e.g. Math, DBMS, Lab'
+                    }
+                    className="w-full rounded-xl bg-[#010101]/70 border border-[#8FA8AD]/30 px-3 py-2 text-sm text-[#DBEAE5] placeholder:text-[#8FA8AD]/50"
+                  />
+                  <datalist id="task-subgroup-list">
                     {availableSubgroups.map((sg) => (
-                      <option key={sg.id} value={sg.name}>
-                        {sg.name}
-                      </option>
+                      <option key={sg.id} value={sg.name} />
                     ))}
-                  </select>
+                  </datalist>
                 </div>
               )}
 
@@ -280,22 +285,23 @@ export const AddModal: React.FC<AddModalProps> = ({
                 </div>
               )}
 
-              {kind === 'skill' && availableSubgroups.length > 0 && (
+              {kind === 'skill' && (
                 <div>
                   <label className="block text-[11px] font-doto text-[#8FA8AD] mb-1.5">
-                    HOBBY / AREA
+                    HOBBY / AREA (OPTIONAL)
                   </label>
-                  <select
-                    value={subgroup || availableSubgroups[0]?.name || ''}
+                  <input
+                    list="skill-subgroup-list"
+                    value={subgroup}
                     onChange={(e) => setSubgroup(e.target.value)}
-                    className="w-full rounded-xl bg-[#0b1316] border border-[#8FA8AD]/30 px-3 py-2 text-sm text-[#DBEAE5]"
-                  >
+                    placeholder="e.g. Coding, Design, Mechanics"
+                    className="w-full rounded-xl bg-[#010101]/70 border border-[#8FA8AD]/30 px-3 py-2 text-sm text-[#DBEAE5] placeholder:text-[#8FA8AD]/50"
+                  />
+                  <datalist id="skill-subgroup-list">
                     {availableSubgroups.map((sg) => (
-                      <option key={sg.id} value={sg.name}>
-                        {sg.name}
-                      </option>
+                      <option key={sg.id} value={sg.name} />
                     ))}
-                  </select>
+                  </datalist>
                 </div>
               )}
 

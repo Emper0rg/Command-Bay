@@ -190,3 +190,101 @@ body,
   background: rgba(143, 168, 173, 0.3);
   border-radius: 999px;
 }
+
+/* NORVEX Entry & Glass Reveal Animations */
+@keyframes norvexRiseIn {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes norvexEmblemIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) rotate(-8deg);
+    filter: drop-shadow(0 0 0 rgba(94, 163, 181, 0));
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03) rotate(1deg);
+    filter: drop-shadow(0 0 18px rgba(94, 163, 181, 0.45));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 8px rgba(219, 234, 229, 0.2));
+  }
+}
+
+@keyframes norvexModalIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes norvexHalftoneDrift {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 0.34;
+    transform: scale(1);
+  }
+}
+
+.anim-rise {
+  animation: norvexRiseIn 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-emblem {
+  animation: norvexEmblemIn 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-modal {
+  animation: norvexModalIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-halftone {
+  animation: norvexHalftoneDrift 900ms ease-out both;
+}
+
+.anim-delay-1 {
+  animation-delay: 70ms;
+}
+
+.anim-delay-2 {
+  animation-delay: 140ms;
+}
+
+.anim-delay-3 {
+  animation-delay: 210ms;
+}
+
+.anim-delay-4 {
+  animation-delay: 280ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .anim-emblem,
+  .anim-modal,
+  .anim-halftone {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}
