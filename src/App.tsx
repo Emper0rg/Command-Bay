@@ -85,6 +85,7 @@ export function App() {
     addSubgroup,
     removeSubgroup,
     setCurrencySymbol,
+    resetWorkspace,
     exportJson,
     importJson,
   } = useTrackerStore(user?.id ?? null);
@@ -478,6 +479,7 @@ export function App() {
         onCurrencyChange={setCurrencySymbol}
         onExportJson={exportJson}
         onImportJson={importJson}
+        onResetWorkspace={resetWorkspace}
       />
     </div>
   );

@@ -18,6 +18,7 @@ interface AuthModalProps {
   onCurrencyChange: (symbol: string) => void;
   onExportJson: () => void;
   onImportJson: (raw: string) => void;
+  onResetWorkspace: () => void;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
@@ -32,9 +33,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onCurrencyChange,
   onExportJson,
   onImportJson,
+  onResetWorkspace,
 }) => {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const [newScope, setNewScope] = useState<UserSubgroup['scope']>('business');
   const [newGroupName, setNewGroupName] = useState('');
@@ -192,13 +195,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         </div>
 
-        {/* Backup Export / Import */}
+        {/* Backup Export / Import & Clear */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={onExportJson}
-              className="chrome-surface-btn px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="chrome-surface-btn px-3.5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               Export JSON
@@ -206,11 +209,33 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="chrome-pill-idle px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="chrome-pill-idle px-3.5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
               Import JSON
             </button>
+            {!confirmClear ? (
+              <button
+                type="button"
+                onClick={() => setConfirmClear(true)}
+                className="px-3.5 py-2 rounded-full text-xs font-bold border border-[#FF3B3B]/40 text-[#FF3B3B] hover:bg-[#FF3B3B]/15 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Clear All
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onResetWorkspace();
+                  setConfirmClear(false);
+                  setMessage('Workspace cleared. Starting blank.');
+                }}
+                className="px-3.5 py-2 rounded-full text-xs font-bold bg-[#FF3B3B] text-[#010101] cursor-pointer"
+              >
+                Confirm Clear?
+              </button>
+            )}
             <input
               ref={fileInputRef}
               type="file"
@@ -221,7 +246,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              setConfirmClear(false);
+              onClose();
+            }}
             className="chrome-pill-active px-4 py-2 rounded-full text-xs font-bold cursor-pointer"
           >
             Done

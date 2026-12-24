@@ -4,6 +4,7 @@ import {
   computeItemProgress,
   createEmptyStoreData,
   isTaskOverdue,
+  stripLegacySeedWorkspace,
   toDateKey,
   uid,
 } from '../data/seed';
@@ -91,9 +92,10 @@ export function useTrackerStore(userId: string | null) {
   useEffect(() => {
     let active = true;
     (async () => {
-      const local = await loadStoreLocal(userId);
-      let working = local ?? createEmptyStoreData();
-      if (!local) {
+      const rawLocal = await loadStoreLocal(userId);
+      const localCleaned = rawLocal ? stripLegacySeedWorkspace(rawLocal) : null;
+      let working = localCleaned ? localCleaned.data : createEmptyStoreData();
+      if (!rawLocal || localCleaned?.changed) {
         await saveStoreLocal(userId, working);
       }
       if (!active) return;
@@ -117,9 +119,17 @@ export function useTrackerStore(userId: string | null) {
           } else {
             const remote = await pullRemoteWorkspace(userId);
             if (remote && active) {
-              setStore(remote.data);
-              await saveStoreLocal(userId, remote.data);
-              setSyncState({ status: 'synced', pendingCount: 0, lastSyncedAt: remote.updatedAt });
+              const remoteCleaned = stripLegacySeedWorkspace(remote.data);
+              setStore(remoteCleaned.data);
+              await saveStoreLocal(userId, remoteCleaned.data);
+              if (remoteCleaned.changed) {
+                const syncedAt = await pushRemoteWorkspace(userId, remoteCleaned.data);
+                if (active) {
+                  setSyncState({ status: 'synced', pendingCount: 0, lastSyncedAt: syncedAt });
+                }
+              } else {
+                setSyncState({ status: 'synced', pendingCount: 0, lastSyncedAt: remote.updatedAt });
+              }
             } else if (active) {
               const syncedAt = await pushRemoteWorkspace(userId, working);
               setSyncState({ status: 'synced', pendingCount: 0, lastSyncedAt: syncedAt });
@@ -581,6 +591,13 @@ export function useTrackerStore(userId: string | null) {
     [commit],
   );
 
+  const resetWorkspace = useCallback(() => {
+    commit((prev) => ({
+      ...createEmptyStoreData(),
+      currencySymbol: prev.currencySymbol || '₹',
+    }));
+  }, [commit]);
+
   const exportJson = useCallback(() => {
     const blob = new Blob([JSON.stringify(storeRef.current, null, 2)], {
       type: 'application/json',
@@ -700,6 +717,7 @@ export function useTrackerStore(userId: string | null) {
     addSubgroup,
     removeSubgroup,
     setCurrencySymbol,
+    resetWorkspace,
     exportJson,
     importJson,
   };

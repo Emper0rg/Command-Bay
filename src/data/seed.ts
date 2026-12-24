@@ -119,6 +119,29 @@ export function createEmptyStoreData(): TrackerStoreData {
   };
 }
 
+const LEGACY_SEED_ITEM_IDS = new Set([
+  't_1', 't_2', 't_3', 't_4', 't_5', 't_6', 't_7',
+  'g_1', 'g_2', 's_1', 's_2', 'w_1', 'w_2', 'w_3', 'a_1',
+]);
+
+export function stripLegacySeedWorkspace(data: TrackerStoreData): {
+  data: TrackerStoreData;
+  changed: boolean;
+} {
+  const hasOnlySeedItems =
+    data.items.length > 0 && data.items.every((i) => LEGACY_SEED_ITEM_IDS.has(i.id));
+  if (hasOnlySeedItems) {
+    return {
+      data: {
+        ...createEmptyStoreData(),
+        currencySymbol: data.currencySymbol || '₹',
+      },
+      changed: true,
+    };
+  }
+  return { data, changed: false };
+}
+
 export const DEFAULT_SUBGROUPS: UserSubgroup[] = [
   { id: 'sg_biz_1', scope: 'business', name: 'Work / Venture A' },
   { id: 'sg_biz_2', scope: 'business', name: 'Side Project' },
