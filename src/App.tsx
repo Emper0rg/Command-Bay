@@ -270,7 +270,7 @@ export function App() {
           >
             <ChromeEmblem className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 anim-emblem" />
             <div className="min-w-0">
-              <div className="text-[26px] sm:text-[30px] leading-none text-[#DBEAE5] truncate">
+              <div className="text-[21px] sm:text-[30px] leading-none text-[#DBEAE5] truncate">
                 <span className="font-doto">COMMAND</span>{' '}
                 <span className="font-serif-italic">Bay</span>
               </div>

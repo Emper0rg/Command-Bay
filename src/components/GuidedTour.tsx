@@ -172,6 +172,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ open, onNavigateView, on
   const cardRef = useRef<HTMLDivElement>(null);
   const maskId = useId();
   const [cardSize, setCardSize] = useState<{ w: number; h: number }>({ w: 380, h: 250 });
+  const finishTimerRef = useRef<number | null>(null);
 
   const step = COMMAND_BAY_TOUR_STEPS[stepIndex] ?? COMMAND_BAY_TOUR_STEPS[0];
   const isFirst = stepIndex === 0;
@@ -183,10 +184,16 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ open, onNavigateView, on
       setStepIndex(0);
       setFinishing(false);
     }
+    return () => {
+      if (finishTimerRef.current) {
+        window.clearTimeout(finishTimerRef.current);
+        finishTimerRef.current = null;
+      }
+    };
   }, [open]);
 
   // Navigate the live workspace view so the sliding glass nav visibly animates
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     onNavigateView(step.view, step.mobileHomeTab);
   }, [open, step, onNavigateView]);
@@ -208,21 +215,30 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ open, onNavigateView, on
     });
   }, [open, step.selector]);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!open) return;
-    const el = findVisibleTarget(step.selector);
-    if (el) {
-      const r = el.getBoundingClientRect();
-      if (r.top < 16 || r.bottom > window.innerHeight - 16) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const scrollIfNeeded = () => {
+      const el = findVisibleTarget(step.selector);
+      if (!el) return;
+      const style = window.getComputedStyle(el);
+      if (style.position !== 'fixed') {
+        const r = el.getBoundingClientRect();
+        if (r.top < 12 || r.bottom > window.innerHeight - 12) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
       }
-    }
-    measureTarget();
-    const t1 = window.setTimeout(measureTarget, 120);
-    const t2 = window.setTimeout(measureTarget, 380);
+    };
+
+    const raf1 = requestAnimationFrame(() => {
+      scrollIfNeeded();
+      measureTarget();
+    });
+    const t1 = window.setTimeout(measureTarget, 90);
+    const t2 = window.setTimeout(measureTarget, 320);
     window.addEventListener('resize', measureTarget);
     window.addEventListener('scroll', measureTarget, true);
     return () => {
+      cancelAnimationFrame(raf1);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       window.removeEventListener('resize', measureTarget);
@@ -239,9 +255,11 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ open, onNavigateView, on
   }, [open, stepIndex]);
 
   const handleFinish = useCallback(() => {
+    if (finishTimerRef.current) return;
     setFinishing(true);
     onNavigateView('home', 'tasks');
-    window.setTimeout(() => {
+    finishTimerRef.current = window.setTimeout(() => {
+      finishTimerRef.current = null;
       onClose();
     }, 260);
   }, [onClose, onNavigateView]);
@@ -280,19 +298,30 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ open, onNavigateView, on
   if (targetRect) {
     const spaceBelow = vh - (targetRect.top + targetRect.height);
     const spaceAbove = targetRect.top;
+    const spaceRight = vw - (targetRect.left + targetRect.width);
+    const spaceLeft = targetRect.left;
 
     if (spaceBelow >= cardSize.h + gap + 12) {
       cardTop = targetRect.top + targetRect.height + gap;
+      const desiredLeft = targetRect.left + targetRect.width / 2 - cardWidth / 2;
+      cardLeft = Math.max(12, Math.min(vw - cardWidth - 12, desiredLeft));
     } else if (spaceAbove >= cardSize.h + gap + 12) {
       cardTop = targetRect.top - cardSize.h - gap;
+      const desiredLeft = targetRect.left + targetRect.width / 2 - cardWidth / 2;
+      cardLeft = Math.max(12, Math.min(vw - cardWidth - 12, desiredLeft));
+    } else if (spaceRight >= cardWidth + gap + 12) {
+      cardLeft = targetRect.left + targetRect.width + gap;
+      cardTop = Math.max(12, Math.min(vh - cardSize.h - 12, targetRect.top));
+    } else if (spaceLeft >= cardWidth + gap + 12) {
+      cardLeft = targetRect.left - cardWidth - gap;
+      cardTop = Math.max(12, Math.min(vh - cardSize.h - 12, targetRect.top));
     } else {
       cardTop = spaceBelow >= spaceAbove
         ? Math.max(12, vh - cardSize.h - 14)
         : 14;
+      const desiredLeft = targetRect.left + targetRect.width / 2 - cardWidth / 2;
+      cardLeft = Math.max(12, Math.min(vw - cardWidth - 12, desiredLeft));
     }
-
-    const desiredLeft = targetRect.left + targetRect.width / 2 - cardWidth / 2;
-    cardLeft = Math.max(12, Math.min(vw - cardWidth - 12, desiredLeft));
   }
 
   return (
