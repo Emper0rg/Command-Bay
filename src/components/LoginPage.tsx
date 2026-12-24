@@ -3,11 +3,7 @@ import { ShieldCheck } from 'lucide-react';
 import { ChromeEmblem } from './ChromeAssets';
 import { OtpAuthPanel } from './OtpAuthPanel';
 
-interface LoginPageProps {
-  onContinueOffline?: () => void;
-}
-
-export const LoginPage: React.FC<LoginPageProps> = ({ onContinueOffline }) => {
+export const LoginPage: React.FC = () => {
   return (
     <div
       className="norvex-canvas flex flex-col justify-center items-center overflow-y-auto"
@@ -47,18 +43,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onContinueOffline }) => {
           </div>
           <OtpAuthPanel autoFocusContact />
         </div>
-
-        {onContinueOffline && (
-          <div className="text-center">
-            <button
-              type="button"
-              onClick={onContinueOffline}
-              className="text-xs text-[#8FA8AD] hover:text-[#DBEAE5] underline underline-offset-4 cursor-pointer min-h-[44px] px-3"
-            >
-              Continue in local offline mode
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

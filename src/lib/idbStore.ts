@@ -93,3 +93,13 @@ export async function hasOutboxPending(userId: string): Promise<boolean> {
     return false;
   }
 }
+
+export async function clearAllLocalData(): Promise<void> {
+  try {
+    const db = await getDb();
+    await db.clear('kv');
+    await db.clear('outbox');
+  } catch {
+    // Ignore storage cleanup errors
+  }
+}

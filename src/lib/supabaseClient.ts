@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import type { TrackerStoreData } from '../types/tracker';
+import { clearAllLocalData } from './idbStore';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseKey =
@@ -68,9 +69,31 @@ export async function verifyPhoneOtp(phone: string, token: string) {
   return data;
 }
 
+export function toSafeAuthError(err: unknown, fallback: string): string {
+  const msg = err instanceof Error ? err.message.toLowerCase() : '';
+  if (msg.includes('rate') || msg.includes('too many') || msg.includes('429')) {
+    return 'Too many attempts. Please wait a moment and try again.';
+  }
+  if (msg.includes('expired') || msg.includes('invalid') || msg.includes('token')) {
+    return 'That verification code is invalid or expired.';
+  }
+  if (msg.includes('captcha')) {
+    return 'Verification check failed. Please complete the challenge again.';
+  }
+  if (msg.includes('network') || msg.includes('fetch')) {
+    return 'Network unavailable. Check your connection and try again.';
+  }
+  return fallback;
+}
+
 export async function signOutUser() {
-  if (!supabase) return;
-  await supabase.auth.signOut();
+  try {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+  } finally {
+    await clearAllLocalData();
+  }
 }
 
 export async function getCurrentUser(): Promise<User | null> {

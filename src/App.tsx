@@ -59,7 +59,6 @@ export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
   const [introDone, setIntroDone] = useState(false);
-  const [allowOfflineLocal, setAllowOfflineLocal] = useState(false);
   const handleIntroComplete = useCallback(() => setIntroDone(true), []);
   const [view, setView] = useState<NavView>('home');
   const [addOpen, setAddOpen] = useState(false);
@@ -78,7 +77,15 @@ export function App() {
       setAuthReady(true);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      if (!nextUser) {
+        setSelectedItemId(null);
+        setAddOpen(false);
+        setAuthOpen(false);
+        setMoreMenuOpen(false);
+        setView('home');
+      }
       setAuthReady(true);
     });
     return () => {
@@ -88,6 +95,7 @@ export function App() {
 
   const {
     store,
+    loaded,
     syncState,
     metrics,
     addItem,
@@ -107,6 +115,7 @@ export function App() {
     resetWorkspace,
     exportJson,
     importJson,
+    retrySync,
   } = useTrackerStore(user?.id ?? null);
 
   const selectedItem: TrackerItem | null =
@@ -145,14 +154,8 @@ export function App() {
     );
   }
 
-  if (!user && !allowOfflineLocal) {
-    return (
-      <LoginPage
-        onContinueOffline={
-          !isSupabaseConfigured ? () => setAllowOfflineLocal(true) : undefined
-        }
-      />
-    );
+  if (!user) {
+    return <LoginPage />;
   }
 
   return (
@@ -256,6 +259,28 @@ export function App() {
             </button>
           </div>
         </header>
+
+        {/* STATUS / LOADING / OFFLINE / ERROR STRIP */}
+        {(!loaded || syncState.status === 'offline' || syncState.errorMessage) && (
+          <div className="glass-card-subtle px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-[#8FA8AD]">
+              {!loaded
+                ? 'Loading your workspace...'
+                : syncState.status === 'offline'
+                  ? 'Offline mode — changes are stored locally and will sync when back online.'
+                  : syncState.errorMessage}
+            </span>
+            {syncState.errorMessage && (
+              <button
+                type="button"
+                onClick={retrySync}
+                className="chrome-pill-idle px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer"
+              >
+                Retry sync
+              </button>
+            )}
+          </div>
+        )}
 
         {/* MAIN VIEW */}
         <main className="flex-1">

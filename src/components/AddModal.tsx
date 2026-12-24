@@ -48,10 +48,14 @@ export const AddModal: React.FC<AddModalProps> = ({
   const [tier, setTier] = useState<ToBuyTier>('need');
   const [link, setLink] = useState('');
   const [notes, setNotes] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   React.useEffect(() => {
     if (open) {
       setKind(defaultKind);
+      setFormError(null);
+      setSubmitting(false);
     }
   }, [open, defaultKind]);
 
@@ -78,12 +82,35 @@ export const AddModal: React.FC<AddModalProps> = ({
     setDueAt(null);
     setRepeat('none');
     setSubgroup('');
+    setFormError(null);
+    setSubmitting(false);
     onClose();
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (submitting) return;
+    setFormError(null);
+
+    if (!title.trim()) {
+      setFormError('Please enter a title.');
+      return;
+    }
+
+    if (kind === 'to_buy') {
+      const p = Number(price || 0);
+      const s = Number(savedAmount || 0);
+      if (Number.isNaN(p) || p < 0 || Number.isNaN(s) || s < 0) {
+        setFormError('Price and saved amount must be 0 or greater.');
+        return;
+      }
+      if (link.trim() && !/^https?:\/\//i.test(link.trim())) {
+        setFormError('Product link must start with http:// or https://');
+        return;
+      }
+    }
+
+    setSubmitting(true);
 
     const parsedSteps = stepsText
       .split('\n')
@@ -167,6 +194,7 @@ export const AddModal: React.FC<AddModalProps> = ({
             <input
               autoFocus
               required
+              maxLength={160}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={
@@ -432,6 +460,8 @@ export const AddModal: React.FC<AddModalProps> = ({
             </div>
           </div>
 
+          {formError && <p className="text-xs text-[#FF3B3B]">{formError}</p>}
+
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
@@ -442,7 +472,8 @@ export const AddModal: React.FC<AddModalProps> = ({
             </button>
             <button
               type="submit"
-              className="chrome-add-btn px-5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              disabled={submitting}
+              className="chrome-add-btn px-5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" />
               Save {KIND_LABELS.find((k) => k.id === kind)?.label}

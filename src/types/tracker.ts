@@ -83,6 +83,7 @@ export interface SyncState {
   status: 'local' | 'synced' | 'syncing' | 'offline' | 'pending';
   pendingCount: number;
   lastSyncedAt: string | null;
+  errorMessage?: string | null;
 }
 
 export interface TrackerStoreData {

@@ -79,10 +79,16 @@ export function useTrackerStore(userId: string | null) {
           status: 'synced',
           pendingCount: 0,
           lastSyncedAt: syncedAt,
+          errorMessage: null,
         });
       } catch {
         await enqueueOutboxSync(userId);
-        setSyncState((prev) => ({ ...prev, status: 'pending', pendingCount: 1 }));
+        setSyncState((prev) => ({
+          ...prev,
+          status: 'pending',
+          pendingCount: 1,
+          errorMessage: 'Cloud sync paused. Changes are saved locally and will retry.',
+        }));
       }
     },
     [userId],
@@ -91,6 +97,17 @@ export function useTrackerStore(userId: string | null) {
   // Initial load from IndexedDB + remote reconciliation
   useEffect(() => {
     let active = true;
+    if (!userId) {
+      setStore(createEmptyStoreData());
+      setLoaded(false);
+      setSyncState({
+        status: navigator.onLine ? 'local' : 'offline',
+        pendingCount: 0,
+        lastSyncedAt: null,
+      });
+      return;
+    }
+
     (async () => {
       const rawLocal = await loadStoreLocal(userId);
       const localCleaned = rawLocal ? stripLegacySeedWorkspace(rawLocal) : null;
@@ -102,7 +119,7 @@ export function useTrackerStore(userId: string | null) {
       setStore(working);
       setLoaded(true);
 
-      if (userId && isSupabaseConfigured) {
+      if (isSupabaseConfigured) {
         const pending = await hasOutboxPending(userId);
         if (!navigator.onLine) {
           setSyncState({ status: 'offline', pendingCount: pending ? 1 : 0, lastSyncedAt: null });
@@ -230,6 +247,7 @@ export function useTrackerStore(userId: string | null) {
 
   const commit = useCallback(
     (updater: (prev: TrackerStoreData) => TrackerStoreData) => {
+      if (!userId) return;
       setStore((prev) => {
         const next = updater(prev);
         void saveStoreLocal(userId, next);
@@ -251,23 +269,31 @@ export function useTrackerStore(userId: string | null) {
 
       const cleanSubgroup = input.subgroup?.trim() || null;
 
+      const safeLink =
+        input.kind === 'to_buy' &&
+        input.link &&
+        /^https?:\/\//i.test(input.link.trim())
+          ? input.link.trim().slice(0, 500)
+          : null;
+
       const newItem: TrackerItem = {
         id: uid(input.kind),
         kind: input.kind,
         category: input.category,
-        subgroup: cleanSubgroup,
-        title: input.title.trim(),
-        notes: (input.notes ?? '').trim(),
-        why: input.why?.trim(),
+        subgroup: cleanSubgroup ? cleanSubgroup.slice(0, 60) : null,
+        title: input.title.trim().slice(0, 160),
+        notes: (input.notes ?? '').trim().slice(0, 2000),
+        why: input.why?.trim().slice(0, 500),
         status: input.kind === 'goal' || input.kind === 'skill' ? 'doing' : 'todo',
         priority: input.priority ?? 'medium',
         dueAt: input.dueAt ?? null,
         repeat: input.repeat ?? 'none',
         steps,
-        price: input.kind === 'to_buy' ? input.price ?? 0 : null,
-        savedAmount: input.kind === 'to_buy' ? input.savedAmount ?? 0 : null,
+        price: input.kind === 'to_buy' ? Math.max(0, Number(input.price) || 0) : null,
+        savedAmount:
+          input.kind === 'to_buy' ? Math.max(0, Number(input.savedAmount) || 0) : null,
         tier: input.kind === 'to_buy' ? input.tier ?? 'want' : null,
-        link: input.link?.trim() || null,
+        link: safeLink,
         tags: [],
         completedAt: null,
         createdAt: nowIso,
@@ -528,10 +554,17 @@ export function useTrackerStore(userId: string | null) {
   const updateItem = useCallback(
     (itemId: string, patch: Partial<TrackerItem>) => {
       const nowIso = new Date().toISOString();
+      const safePatch: Partial<TrackerItem> = { ...patch };
+      if ('link' in safePatch) {
+        safePatch.link =
+          typeof safePatch.link === 'string' && /^https?:\/\//i.test(safePatch.link.trim())
+            ? safePatch.link.trim().slice(0, 500)
+            : null;
+      }
       commit((prev) => ({
         ...prev,
         items: prev.items.map((i) =>
-          i.id === itemId ? { ...i, ...patch, updatedAt: nowIso } : i,
+          i.id === itemId ? { ...i, ...safePatch, updatedAt: nowIso } : i,
         ),
       }));
     },
@@ -620,14 +653,51 @@ export function useTrackerStore(userId: string | null) {
 
   const importJson = useCallback(
     (raw: string) => {
-      const parsed = JSON.parse(raw) as TrackerStoreData;
-      if (!parsed || !Array.isArray(parsed.items)) {
+      if (raw.length > 5_000_000) {
+        throw new Error('Backup file is too large.');
+      }
+      const parsed = JSON.parse(raw) as Partial<TrackerStoreData>;
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        Array.isArray(parsed) ||
+        !Array.isArray(parsed.items) ||
+        !Array.isArray(parsed.completionLogs ?? []) ||
+        typeof (parsed.journalEntries ?? {}) !== 'object' ||
+        parsed.journalEntries === null ||
+        Array.isArray(parsed.journalEntries)
+      ) {
         throw new Error('Invalid backup file format.');
       }
-      commit(() => parsed);
+      const sanitizedItems = parsed.items
+        .filter((i): i is TrackerItem => Boolean(i && typeof i.id === 'string' && typeof i.title === 'string'))
+        .map((i) => ({
+          ...i,
+          title: i.title.slice(0, 160),
+          notes: typeof i.notes === 'string' ? i.notes.slice(0, 2000) : '',
+          link:
+            typeof i.link === 'string' && /^https?:\/\//i.test(i.link.trim())
+              ? i.link.trim().slice(0, 500)
+              : null,
+        }));
+      commit(() => ({
+        version: 1,
+        items: sanitizedItems,
+        completionLogs: Array.isArray(parsed.completionLogs) ? parsed.completionLogs : [],
+        journalEntries: parsed.journalEntries ?? {},
+        subgroups: Array.isArray(parsed.subgroups) ? parsed.subgroups : [],
+        currencySymbol:
+          typeof parsed.currencySymbol === 'string' && parsed.currencySymbol.length <= 4
+            ? parsed.currencySymbol
+            : '₹',
+      }));
     },
     [commit],
   );
+
+  const retrySync = useCallback(() => {
+    void pushToCloud(storeRef.current);
+  }, [pushToCloud]);
 
   // Derived telemetry metrics for the 4 rings + THIS WEEK dot matrix
   const metrics = useMemo(() => {
@@ -734,5 +804,6 @@ export function useTrackerStore(userId: string | null) {
     resetWorkspace,
     exportJson,
     importJson,
+    retrySync,
   };
 }

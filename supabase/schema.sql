@@ -9,6 +9,9 @@ create table if not exists public.user_workspaces (
 
 alter table public.user_workspaces enable row level security;
 
+revoke all on table public.user_workspaces from anon, public;
+grant select, insert, update, delete on table public.user_workspaces to authenticated;
+
 create policy "Users can read their own workspace"
   on public.user_workspaces
   for select

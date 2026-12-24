@@ -4,6 +4,7 @@ import {
   isSupabaseConfigured,
   sendEmailOtp,
   sendPhoneOtp,
+  toSafeAuthError,
   turnstileSiteKey,
   verifyEmailOtp,
   verifyPhoneOtp,
@@ -69,7 +70,7 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
       );
     } catch (err) {
       setCaptchaReset((n) => n + 1);
-      setError(err instanceof Error ? err.message : 'Could not send OTP.');
+      setError(toSafeAuthError(err, 'Could not send verification code.'));
     } finally {
       setBusy(false);
     }
@@ -79,7 +80,7 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
     e.preventDefault();
     setError(null);
     setMessage(null);
-    if (!otpCode.trim()) return;
+    if (!otpCode.trim() || busy) return;
     setBusy(true);
     try {
       if (channel === 'email') {
@@ -92,7 +93,7 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
       setOtpCode('');
       onSuccess?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid or expired code.');
+      setError(toSafeAuthError(err, 'Invalid or expired verification code.'));
     } finally {
       setBusy(false);
     }
