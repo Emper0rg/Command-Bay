@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Plus, X } from 'lucide-react';
 import type { NewItemInput } from '../state/useTrackerStore';
 import { DateTimePicker } from './DateTimePicker';
+import { SlidingGlassNav } from './SlidingGlassNav';
 import type {
   ItemKind,
   Priority,
@@ -50,13 +51,22 @@ export const AddModal: React.FC<AddModalProps> = ({
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [savedFlash, setSavedFlash] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (open) {
       setKind(defaultKind);
       setFormError(null);
       setSubmitting(false);
+      setSavedFlash(false);
     }
+    return () => {
+      if (closeTimerRef.current) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
   }, [open, defaultKind]);
 
   const availableSubgroups = useMemo(() => {
@@ -72,6 +82,10 @@ export const AddModal: React.FC<AddModalProps> = ({
   if (!open) return null;
 
   const resetAndClose = () => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     setTitle('');
     setNotes('');
     setWhy('');
@@ -84,6 +98,7 @@ export const AddModal: React.FC<AddModalProps> = ({
     setSubgroup('');
     setFormError(null);
     setSubmitting(false);
+    setSavedFlash(false);
     onClose();
   };
 
@@ -140,7 +155,10 @@ export const AddModal: React.FC<AddModalProps> = ({
       tier: kind === 'to_buy' ? tier : null,
       link: kind === 'to_buy' ? link : null,
     });
-    resetAndClose();
+    setSavedFlash(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      resetAndClose();
+    }, 340);
   };
 
   return (
@@ -170,23 +188,18 @@ export const AddModal: React.FC<AddModalProps> = ({
         </div>
 
         {/* Type Selector */}
-        <div className="grid grid-cols-4 gap-2 mb-5">
-          {KIND_LABELS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setKind(item.id);
-                setSubgroup('');
-              }}
-              className={`py-2 px-2 rounded-full text-xs font-bold transition cursor-pointer ${
-                kind === item.id ? 'chrome-pill-active' : 'chrome-pill-idle'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <SlidingGlassNav
+          items={KIND_LABELS}
+          activeId={kind}
+          onChange={(nextKind) => {
+            setKind(nextKind);
+            setSubgroup('');
+            setFormError(null);
+          }}
+          ariaLabel="Item type"
+          fullWidth
+          className="mb-5"
+        />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -473,10 +486,21 @@ export const AddModal: React.FC<AddModalProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="chrome-add-btn px-5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className={`chrome-add-btn px-5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-90 ${
+                savedFlash ? 'btn-saved-flash' : ''
+              }`}
             >
-              <Plus className="w-3.5 h-3.5" />
-              Save {KIND_LABELS.find((k) => k.id === kind)?.label}
+              {savedFlash ? (
+                <>
+                  <Check className="w-3.5 h-3.5 stroke-[3]" />
+                  Saved
+                </>
+              ) : (
+                <>
+                  <Plus className="w-3.5 h-3.5" />
+                  Save {KIND_LABELS.find((k) => k.id === kind)?.label}
+                </>
+              )}
             </button>
           </div>
         </form>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface TelemetryRingProps {
   label: string;
@@ -48,8 +48,59 @@ export const TelemetryRing: React.FC<TelemetryRingProps> = ({
   accent,
   size = 'md',
 }) => {
-  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
-  const angle = (clamped / 100) * 360;
+  const target = Math.max(0, Math.min(100, Math.round(percent)));
+  const [animatedPct, setAnimatedPct] = useState(0);
+  const [animating, setAnimating] = useState(false);
+  const currentRef = useRef(0);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      currentRef.current = target;
+      setAnimatedPct(target);
+      setAnimating(false);
+      return;
+    }
+
+    const from = currentRef.current;
+    if (Math.abs(target - from) < 0.05) {
+      currentRef.current = target;
+      setAnimatedPct(target);
+      setAnimating(false);
+      return;
+    }
+
+    setAnimating(true);
+    const duration = Math.min(720, Math.max(360, Math.abs(target - from) * 9 + 260));
+    const start = performance.now();
+    let raf = 0;
+
+    const tick = (now: number) => {
+      const elapsed = now - start;
+      const t = Math.min(1, elapsed / duration);
+      // Cubic-out glide for crisp aerospace gauge deceleration
+      const eased = 1 - Math.pow(1 - t, 3);
+      const next = from + (target - from) * eased;
+      currentRef.current = next;
+      setAnimatedPct(next);
+      if (t < 1) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        currentRef.current = target;
+        setAnimatedPct(target);
+        setAnimating(false);
+      }
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+
+  const roundedDisplay = Math.max(0, Math.min(100, Math.round(animatedPct)));
+  const angle = (animatedPct / 100) * 360;
   const tip = polarToCartesian(60, 60, 55, angle);
   const palette = ACCENT_MAP[accent];
 
@@ -57,14 +108,17 @@ export const TelemetryRing: React.FC<TelemetryRingProps> = ({
   const gradId = `chrome-tip-${accent}-${label.replace(/\W+/g, '')}`;
 
   return (
-    <div className="flex flex-col items-center gap-1.5 select-none">
+    <div className="group flex flex-col items-center gap-1.5 select-none">
       <svg
         width={pxSize}
         height={pxSize}
         viewBox="0 0 120 120"
         role="img"
-        aria-label={`${label} ${clamped} percent`}
-        className="overflow-visible"
+        aria-label={`${label} ${target} percent`}
+        className="overflow-visible transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+        style={{
+          transform: animating ? 'scale(1.03)' : undefined,
+        }}
       >
         <defs>
           <radialGradient id={gradId} cx="35%" cy="30%" r="70%">
@@ -79,24 +133,28 @@ export const TelemetryRing: React.FC<TelemetryRingProps> = ({
           r="55"
           fill="none"
           stroke="#8FA8AD"
-          strokeOpacity="0.45"
+          strokeOpacity={animating ? 0.68 : 0.45}
           strokeDasharray="0.7 4.2"
           strokeLinecap="round"
         />
-        {clamped >= 100 ? (
+        {animatedPct >= 99.6 ? (
           <path
             d="M60 14A46 46 0 1 1 59.99 14ZM60 32A28 28 0 1 0 60.01 32Z"
             fill={palette.fill}
-            fillOpacity="0.88"
+            fillOpacity="0.9"
             fillRule="evenodd"
-            style={{ filter: `drop-shadow(0 0 8px ${palette.glow})` }}
+            style={{
+              filter: `drop-shadow(0 0 ${animating ? '13px' : '8px'} ${palette.glow})`,
+            }}
           />
-        ) : clamped > 0 ? (
+        ) : animatedPct > 0.2 ? (
           <path
-            d={describeAnnularArc(60, 60, 46, 28, clamped)}
+            d={describeAnnularArc(60, 60, 46, 28, animatedPct)}
             fill={palette.fill}
-            fillOpacity="0.88"
-            style={{ filter: `drop-shadow(0 0 8px ${palette.glow})` }}
+            fillOpacity="0.9"
+            style={{
+              filter: `drop-shadow(0 0 ${animating ? '13px' : '8px'} ${palette.glow})`,
+            }}
           />
         ) : null}
         <g fill="none" stroke="#DBEAE5" strokeOpacity="0.45" strokeWidth="0.75">
@@ -106,10 +164,13 @@ export const TelemetryRing: React.FC<TelemetryRingProps> = ({
         <circle
           cx={tip.x}
           cy={tip.y}
-          r="3.8"
+          r={animating ? 4.3 : 3.8}
           fill={`url(#${gradId})`}
           stroke="#010101"
           strokeWidth="0.6"
+          style={{
+            filter: animating ? `drop-shadow(0 0 6px ${palette.glow})` : undefined,
+          }}
         />
         <text
           x="60"
@@ -117,9 +178,9 @@ export const TelemetryRing: React.FC<TelemetryRingProps> = ({
           textAnchor="middle"
           fill="#DBEAE5"
           className="font-doto"
-          style={{ fontSize: '16px', fontWeight: 900 }}
+          style={{ fontSize: '16px', fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}
         >
-          {clamped}%
+          {roundedDisplay}%
         </text>
       </svg>
       <div className="text-[11px] sm:text-xs font-bold tracking-tight text-[#DBEAE5] text-center">

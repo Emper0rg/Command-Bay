@@ -1,4 +1,13 @@
-import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useState } from 'react';
+import {
+  Component,
+  type ErrorInfo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { User } from '@supabase/supabase-js';
 import { Cloud, CloudOff, UserCircle2, WifiOff } from 'lucide-react';
 import { AddModal } from './components/AddModal';
@@ -15,6 +24,7 @@ import {
   TasksView,
   ToBuyView,
 } from './components/SectionViews';
+import { SlidingGlassNav } from './components/SlidingGlassNav';
 import { formatHeaderDate } from './data/seed';
 import { isSupabaseConfigured, supabase } from './lib/supabaseClient';
 import { useTrackerStore } from './state/useTrackerStore';
@@ -66,6 +76,37 @@ export function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+
+  type MobileTabKey = 'home' | 'journal' | 'archive' | 'more';
+  const mobileNavRef = useRef<HTMLElement>(null);
+  const mobileBtnRefs = useRef<Record<MobileTabKey, HTMLButtonElement | null>>({
+    home: null,
+    journal: null,
+    archive: null,
+    more: null,
+  });
+  const [mobilePill, setMobilePill] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+
+  const activeMobileKey: MobileTabKey = moreMenuOpen
+    ? 'more'
+    : view === 'home' || view === 'journal' || view === 'archive'
+      ? view
+      : 'more';
+
+  useLayoutEffect(() => {
+    const update = () => {
+      const btn = mobileBtnRefs.current[activeMobileKey];
+      if (!btn || btn.offsetWidth <= 0) return;
+      setMobilePill({ left: btn.offsetLeft, width: btn.offsetWidth, ready: true });
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [activeMobileKey, user, authReady, introDone]);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -185,20 +226,14 @@ export function App() {
             </div>
           </button>
 
-          {/* Laptop (>=1200px / xl) Full Pill Nav */}
-          <nav className="hidden xl:flex items-center gap-2" aria-label="Primary">
-            {DESKTOP_NAV.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setView(tab.id)}
-                className={`px-3.5 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
-                  view === tab.id ? 'chrome-pill-active' : 'chrome-pill-idle'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          {/* Laptop (>=1200px / xl) Sliding Glass Nav + Actions */}
+          <div className="hidden xl:flex items-center gap-2">
+            <SlidingGlassNav
+              items={DESKTOP_NAV}
+              activeId={view}
+              onChange={setView}
+              ariaLabel="Primary"
+            />
             <button
               type="button"
               onClick={() => openAddModal('task')}
@@ -217,7 +252,7 @@ export function App() {
                 {user ? 'Synced' : 'Sign in'}
               </span>
             </button>
-          </nav>
+          </div>
 
           {/* iPad (700..1199px / md..xl) Compact Top Actions */}
           <div className="hidden md:flex xl:hidden items-center gap-2">
@@ -283,7 +318,7 @@ export function App() {
         )}
 
         {/* MAIN VIEW */}
-        <main className="flex-1">
+        <main key={view} className="flex-1 anim-view-in">
           {view === 'home' && (
             <HomeView
               items={store.items}
@@ -365,84 +400,96 @@ export function App() {
         </main>
       </div>
 
-      {/* iPad Bottom Pill Bar (700..1199px / md..xl) */}
-      <nav
-        className="hidden md:flex xl:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30 gap-1.5 px-3 py-2 rounded-full glass-card"
-        aria-label="Tablet navigation"
-      >
-        {IPAD_BOTTOM_NAV.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setView(tab.id)}
-            className={`px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer ${
-              view === tab.id ? 'chrome-pill-active' : 'chrome-pill-idle'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
+      {/* iPad Sliding Liquid-Glass Bottom Bar (700..1199px / md..xl) */}
+      <SlidingGlassNav
+        items={IPAD_BOTTOM_NAV}
+        activeId={view}
+        onChange={setView}
+        ariaLabel="Tablet navigation"
+        className="hidden md:inline-flex xl:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30"
+      />
 
-      {/* Phone (<768px / md) Fixed 5-Tab Bottom Bar matching Nothing 4a mockup */}
+      {/* Phone (<768px / md) Fixed Frosted Glass Dock with Sliding Highlight */}
       <nav
-        className="flex md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#8FA8AD]/25 bg-[#010101]/95 backdrop-blur-md"
+        ref={mobileNavRef}
+        className="mobile-dock-glass flex md:hidden fixed bottom-0 inset-x-0 z-30 px-1.5 items-center"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         aria-label="Mobile navigation"
       >
+        <span
+          aria-hidden="true"
+          className="mobile-dock-pill"
+          style={{
+            width: `${mobilePill.width}px`,
+            transform: `translate3d(${mobilePill.left}px, 0, 0)`,
+            opacity: mobilePill.ready ? 1 : 0,
+          }}
+        />
         <button
+          ref={(el) => {
+            mobileBtnRefs.current.home = el;
+          }}
           type="button"
           onClick={() => {
             setView('home');
             setMoreMenuOpen(false);
           }}
-          className={`flex-1 py-3.5 text-xs font-bold cursor-pointer ${
-            view === 'home' ? 'text-[#DBEAE5]' : 'text-[#8FA8AD]'
+          className={`relative z-10 flex-1 py-3.5 text-xs font-bold transition-colors cursor-pointer ${
+            activeMobileKey === 'home' ? 'text-[#DBEAE5]' : 'text-[#8FA8AD]'
           }`}
         >
           Home
         </button>
         <button
+          ref={(el) => {
+            mobileBtnRefs.current.journal = el;
+          }}
           type="button"
           onClick={() => {
             setView('journal');
             setMoreMenuOpen(false);
           }}
-          className={`flex-1 py-3.5 text-xs font-bold cursor-pointer ${
-            view === 'journal' ? 'text-[#DBEAE5]' : 'text-[#8FA8AD]'
+          className={`relative z-10 flex-1 py-3.5 text-xs font-bold transition-colors cursor-pointer ${
+            activeMobileKey === 'journal' ? 'text-[#DBEAE5]' : 'text-[#8FA8AD]'
           }`}
         >
           Journal
         </button>
+        <div className="relative z-10 px-1 py-1.5 flex items-center justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              setMoreMenuOpen(false);
+              openAddModal('task');
+            }}
+            className="chrome-add-btn px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer"
+          >
+            + Add
+          </button>
+        </div>
         <button
-          type="button"
-          onClick={() => {
-            setMoreMenuOpen(false);
-            openAddModal('task');
+          ref={(el) => {
+            mobileBtnRefs.current.archive = el;
           }}
-          className="flex-1 py-3.5 text-xs font-bold text-[#FF3B3B] cursor-pointer"
-        >
-          + Add
-        </button>
-        <button
           type="button"
           onClick={() => {
             setView('archive');
             setMoreMenuOpen(false);
           }}
-          className={`flex-1 py-3.5 text-xs font-bold cursor-pointer ${
-            view === 'archive' ? 'text-[#DBEAE5]' : 'text-[#8FA8AD]'
+          className={`relative z-10 flex-1 py-3.5 text-xs font-bold transition-colors cursor-pointer ${
+            activeMobileKey === 'archive' ? 'text-[#DBEAE5]' : 'text-[#8FA8AD]'
           }`}
         >
           Archive
         </button>
         <button
+          ref={(el) => {
+            mobileBtnRefs.current.more = el;
+          }}
           type="button"
           onClick={() => setMoreMenuOpen((v) => !v)}
-          className={`flex-1 py-3.5 text-xs font-bold cursor-pointer ${
-            ['tasks', 'goals', 'to_buy', 'skills'].includes(view) || moreMenuOpen
-              ? 'text-[#DBEAE5]'
-              : 'text-[#8FA8AD]'
+          className={`relative z-10 flex-1 py-3.5 text-xs font-bold transition-colors cursor-pointer ${
+            activeMobileKey === 'more' ? 'text-[#DBEAE5]' : 'text-[#8FA8AD]'
           }`}
         >
           More

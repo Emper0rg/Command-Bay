@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, ExternalLink, Plus, RotateCcw, ShoppingBag, Trash2, X } from 'lucide-react';
 import { computeItemProgress, isTaskOverdue } from '../data/seed';
 import type { TrackerItem } from '../types/tracker';
@@ -35,6 +35,20 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
 }) => {
   const [newStep, setNewStep] = useState('');
   const [saveDelta, setSaveDelta] = useState('');
+  const [savedKey, setSavedKey] = useState<string | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
+    };
+  }, []);
+
+  const triggerFlash = (key: string) => {
+    setSavedKey(key);
+    if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = window.setTimeout(() => setSavedKey(null), 750);
+  };
 
   if (!item) return null;
 
@@ -245,11 +259,22 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                 <button
                   key={amt}
                   type="button"
-                  onClick={() => onUpdateSavings(item.id, (item.savedAmount ?? 0) + amt)}
-                  className="chrome-pill-idle px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                  onClick={() => {
+                    onUpdateSavings(item.id, (item.savedAmount ?? 0) + amt);
+                    triggerFlash(`add-${amt}`);
+                  }}
+                  className={`chrome-pill-idle px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
+                    savedKey === `add-${amt}` ? 'btn-saved-flash' : ''
+                  }`}
                 >
-                  +{currencySymbol}
-                  {amt}
+                  {savedKey === `add-${amt}` ? (
+                    <>
+                      <Check className="w-3 h-3 stroke-[3]" />
+                      Saved
+                    </>
+                  ) : (
+                    `+${currencySymbol}${amt}`
+                  )}
                 </button>
               ))}
               <div className="flex flex-1 gap-1.5 min-w-[140px]">
@@ -267,11 +292,21 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                     if (saveDelta !== '') {
                       onUpdateSavings(item.id, Number(saveDelta));
                       setSaveDelta('');
+                      triggerFlash('set');
                     }
                   }}
-                  className="chrome-surface-btn px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                  className={`chrome-surface-btn px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
+                    savedKey === 'set' ? 'btn-saved-flash' : ''
+                  }`}
                 >
-                  Set
+                  {savedKey === 'set' ? (
+                    <>
+                      <Check className="w-3 h-3 stroke-[3]" />
+                      Saved
+                    </>
+                  ) : (
+                    'Set'
+                  )}
                 </button>
               </div>
             </div>

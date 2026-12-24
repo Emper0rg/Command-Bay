@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -26,6 +26,7 @@ import type {
   UserSubgroup,
 } from '../types/tracker';
 import { TelemetryRing, WeekDotMatrix } from './ChromeAssets';
+import { SlidingGlassNav } from './SlidingGlassNav';
 
 interface SharedCallbacks {
   currencySymbol: string;
@@ -343,33 +344,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </div>
 
-      {/* Mobile (<700px / sm) Switcher Pills + Single Active Card (matches Nothing 4a mockup) */}
+      {/* Mobile (<700px / sm) Sliding Glass Switcher Pills + Single Active Card */}
       <div className="md:hidden flex flex-col gap-3 anim-rise anim-delay-3">
-        <div className="flex items-center justify-between gap-1.5">
-          {(
-            [
-              ['tasks', 'Tasks'],
-              ['goals', 'Goals'],
-              ['to_buy', 'To-buy'],
-              ['skills', 'Skills'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setMobileTab(id)}
-              className={`flex-1 py-2 px-2 rounded-full text-xs font-bold transition cursor-pointer ${
-                mobileTab === id ? 'chrome-pill-active' : 'chrome-pill-idle'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <SlidingGlassNav
+          items={[
+            { id: 'tasks', label: 'Tasks' },
+            { id: 'goals', label: 'Goals' },
+            { id: 'to_buy', label: 'To-buy' },
+            { id: 'skills', label: 'Skills' },
+          ]}
+          activeId={mobileTab}
+          onChange={setMobileTab}
+          ariaLabel="Dashboard sections"
+          size="sm"
+          fullWidth
+        />
+        <div key={mobileTab} className="anim-view-in">
+          {mobileTab === 'tasks' && tasksCard}
+          {mobileTab === 'goals' && goalsCard}
+          {mobileTab === 'to_buy' && toBuyCard}
+          {mobileTab === 'skills' && skillsCard}
         </div>
-        {mobileTab === 'tasks' && tasksCard}
-        {mobileTab === 'goals' && goalsCard}
-        {mobileTab === 'to_buy' && toBuyCard}
-        {mobileTab === 'skills' && skillsCard}
       </div>
 
       {/* Tablet (iPad 700..1199px) & Laptop (>=1200px) Layout */}
@@ -433,31 +428,23 @@ export const TasksView: React.FC<{
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ['all', 'All'],
-            ['chore', 'Chores'],
-            ['todo', 'To-do'],
-            ['education', 'Study'],
-            ['business', 'Business'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => {
-              setCatFilter(id);
-              setSubFilter('all');
-            }}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
-              catFilter === id ? 'chrome-pill-active' : 'chrome-pill-idle'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <SlidingGlassNav
+        items={[
+          { id: 'all', label: 'All' },
+          { id: 'chore', label: 'Chores' },
+          { id: 'todo', label: 'To-do' },
+          { id: 'education', label: 'Study' },
+          { id: 'business', label: 'Business' },
+        ]}
+        activeId={catFilter}
+        onChange={(id) => {
+          setCatFilter(id);
+          setSubFilter('all');
+        }}
+        ariaLabel="Task category filter"
+        size="sm"
+        className="flex-wrap"
+      />
 
       {visibleSubgroups.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
@@ -552,6 +539,20 @@ export const MilestoneCardsView: React.FC<{
   onOpenAdd: (kind?: ItemKind) => void;
 }> = ({ kind, items, onToggleStep, onAddStep, onSelectItem, onOpenAdd }) => {
   const [draftSteps, setDraftSteps] = useState<Record<string, string>>({});
+  const [addedStepId, setAddedStepId] = useState<string | null>(null);
+  const stepTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (stepTimerRef.current) window.clearTimeout(stepTimerRef.current);
+    };
+  }, []);
+
+  const flashAddedStep = (itemId: string) => {
+    setAddedStepId(itemId);
+    if (stepTimerRef.current) window.clearTimeout(stepTimerRef.current);
+    stepTimerRef.current = window.setTimeout(() => setAddedStepId(null), 700);
+  };
 
   const active = items.filter(
     (i) => i.kind === kind && i.status !== 'dropped',
@@ -646,8 +647,11 @@ export const MilestoneCardsView: React.FC<{
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
-                      onAddStep(item.id, draftSteps[item.id] ?? '');
+                      const draft = (draftSteps[item.id] ?? '').trim();
+                      if (!draft) return;
+                      onAddStep(item.id, draft);
                       setDraftSteps((prev) => ({ ...prev, [item.id]: '' }));
+                      flashAddedStep(item.id);
                     }
                   }}
                   placeholder="Add milestone or step..."
@@ -656,12 +660,24 @@ export const MilestoneCardsView: React.FC<{
                 <button
                   type="button"
                   onClick={() => {
-                    onAddStep(item.id, draftSteps[item.id] ?? '');
+                    const draft = (draftSteps[item.id] ?? '').trim();
+                    if (!draft) return;
+                    onAddStep(item.id, draft);
                     setDraftSteps((prev) => ({ ...prev, [item.id]: '' }));
+                    flashAddedStep(item.id);
                   }}
-                  className="chrome-surface-btn px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                  className={`chrome-surface-btn px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
+                    addedStepId === item.id ? 'btn-saved-flash' : ''
+                  }`}
                 >
-                  + Step
+                  {addedStepId === item.id ? (
+                    <>
+                      <Check className="w-3 h-3 stroke-[3]" />
+                      Added
+                    </>
+                  ) : (
+                    '+ Step'
+                  )}
                 </button>
               </div>
             </div>
@@ -691,6 +707,20 @@ export const ToBuyView: React.FC<{
   onOpenAdd,
 }) => {
   const [filter, setFilter] = useState<'all' | 'need' | 'want'>('all');
+  const [savedItemId, setSavedItemId] = useState<string | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    };
+  }, []);
+
+  const flashSaved = (itemId: string) => {
+    setSavedItemId(itemId);
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => setSavedItemId(null), 700);
+  };
 
   const active = items
     .filter((i) => i.kind === 'to_buy' && i.status === 'todo')
@@ -720,20 +750,17 @@ export const ToBuyView: React.FC<{
         </div>
       </div>
 
-      <div className="flex gap-2">
-        {(['all', 'need', 'want'] as const).map((f) => (
-          <button
-            key={f}
-            type="button"
-            onClick={() => setFilter(f)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold capitalize cursor-pointer ${
-              filter === f ? 'chrome-pill-active' : 'chrome-pill-idle'
-            }`}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
+      <SlidingGlassNav
+        items={[
+          { id: 'all', label: 'All' },
+          { id: 'need', label: 'Need' },
+          { id: 'want', label: 'Want' },
+        ]}
+        activeId={filter}
+        onChange={setFilter}
+        ariaLabel="To-buy tier filter"
+        size="sm"
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {active.map((item) => {
@@ -774,10 +801,22 @@ export const ToBuyView: React.FC<{
               <div className="flex items-center justify-between gap-2 mt-auto pt-2">
                 <button
                   type="button"
-                  onClick={() => onUpdateSavings(item.id, saved + 500)}
-                  className="chrome-pill-idle px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                  onClick={() => {
+                    onUpdateSavings(item.id, saved + 500);
+                    flashSaved(item.id);
+                  }}
+                  className={`chrome-pill-idle px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
+                    savedItemId === item.id ? 'btn-saved-flash' : ''
+                  }`}
                 >
-                  + {currencySymbol}500
+                  {savedItemId === item.id ? (
+                    <>
+                      <Check className="w-3 h-3 stroke-[3]" />
+                      Saved
+                    </>
+                  ) : (
+                    `+ ${currencySymbol}500`
+                  )}
                 </button>
                 <button
                   type="button"
@@ -899,7 +938,16 @@ export const JournalView: React.FC<{
               </button>
             ))}
           </div>
-          <span className="text-[11px] text-[#8FA8AD]">
+          <span
+            key={entry.updatedAt || 'idle'}
+            className="text-[11px] text-[#8FA8AD] inline-flex items-center gap-1.5"
+          >
+            {entry.updatedAt && (
+              <span
+                className="w-2 h-2 rounded-full bg-[#5EA3B5] anim-journal-dot"
+                aria-hidden="true"
+              />
+            )}
             {entry.updatedAt
               ? `Autosaved ${new Date(entry.updatedAt).toLocaleTimeString([], {
                   hour: '2-digit',
