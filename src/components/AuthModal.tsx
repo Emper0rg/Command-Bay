@@ -76,15 +76,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     let cancelled = false;
     getActivePushSubscription().then((sub) => {
       if (!cancelled) {
-        const active = Boolean(sub);
-        setPushActive(active);
-        onPushStatusChange?.(active);
+        setPushActive(Boolean(sub));
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [open, user, onPushStatusChange]);
+  }, [open, user]);
 
   const handleTogglePush = async () => {
     if (!user || pushBusy) return;

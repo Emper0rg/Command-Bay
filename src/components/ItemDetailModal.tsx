@@ -191,16 +191,16 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                   className="w-full flex items-center gap-2.5 text-left px-3 py-2 rounded-xl bg-[#010101]/55 border border-[#8FA8AD]/20 hover:border-[#DBEAE5]/40 cursor-pointer"
                 >
                   <span
-                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-all duration-300 ${
                       step.done
-                        ? 'bg-[#DBEAE5] border-[#DBEAE5] text-[#010101]'
+                        ? 'bg-[#FFD23F]/15 border-[#FFD23F] text-[#FFD23F] rotate-[360deg] shadow-[0_0_8px_rgba(255,210,63,0.45)]'
                         : 'border-[#8FA8AD]'
                     }`}
                   >
                     {step.done && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                   </span>
                   <span
-                    className={`text-sm ${
+                    className={`text-sm transition-colors ${
                       step.done ? 'line-through text-[#8FA8AD]' : 'text-[#DBEAE5]'
                     }`}
                   >

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { Bell, Cloud, CloudOff, HelpCircle, UserCircle2, WifiOff } from 'lucide-react';
+import { ActionToast, type ToastNotice } from './components/ActionFeedback';
 import { AddModal } from './components/AddModal';
 import { AuthModal } from './components/AuthModal';
 import { ChromeEmblem } from './components/ChromeAssets';
@@ -253,6 +254,185 @@ export function App() {
   const selectedItem: TrackerItem | null =
     store.items.find((i) => i.id === selectedItemId) ?? null;
 
+  const [toast, setToast] = useState<ToastNotice | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const toastSeqRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const showNotice = useCallback((title: string, badge = 'Saved') => {
+    toastSeqRef.current += 1;
+    setToast({ id: toastSeqRef.current, title, badge });
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+    }, 2400);
+  }, []);
+
+  const kindDisplayName = (kind: ItemKind) =>
+    kind === 'to_buy'
+      ? 'To-buy'
+      : kind === 'goal'
+        ? 'Goal'
+        : kind === 'skill'
+          ? 'Skill'
+          : 'Task';
+
+  const handleAddItem = useCallback(
+    (input: Parameters<typeof addItem>[0]) => {
+      const created = addItem(input);
+      showNotice(`New ${kindDisplayName(input.kind).toLowerCase()} added`, 'Saved');
+      return created;
+    },
+    [addItem, showNotice],
+  );
+
+  const handleToggleTask = useCallback(
+    (id: string) => {
+      const target = store.items.find((i) => i.id === id);
+      toggleTask(id);
+      if (!target) return;
+      if (target.status === 'done') {
+        showNotice('Task restored', 'Saved');
+      } else if (target.repeat !== 'none') {
+        showNotice('Chore done · Next cycle set', 'Saved');
+      } else {
+        showNotice('Task completed', 'Archived');
+      }
+    },
+    [store.items, toggleTask, showNotice],
+  );
+
+  const handleToggleStep = useCallback(
+    (itemId: string, stepId: string) => {
+      const item = store.items.find((i) => i.id === itemId);
+      const step = item?.steps.find((s) => s.id === stepId);
+      toggleStep(itemId, stepId);
+      showNotice(step?.done ? 'Step unchecked' : 'Step completed', 'Saved');
+    },
+    [store.items, toggleStep, showNotice],
+  );
+
+  const handleAddStep = useCallback(
+    (itemId: string, title: string) => {
+      if (!title.trim()) return;
+      addStep(itemId, title);
+      showNotice('Step added', 'Saved');
+    },
+    [addStep, showNotice],
+  );
+
+  const handleUpdateSavings = useCallback(
+    (itemId: string, amount: number) => {
+      updateSavings(itemId, amount);
+      showNotice('Savings updated', 'Saved');
+    },
+    [updateSavings, showNotice],
+  );
+
+  const handleMarkBought = useCallback(
+    (itemId: string) => {
+      markBought(itemId);
+      showNotice('Marked as bought', 'Archived');
+    },
+    [markBought, showNotice],
+  );
+
+  const handleRestoreItem = useCallback(
+    (id: string) => {
+      const target = store.items.find((i) => i.id === id);
+      restoreItem(id);
+      showNotice(
+        `${target ? kindDisplayName(target.kind) : 'Item'} restored`,
+        'Saved',
+      );
+    },
+    [store.items, restoreItem, showNotice],
+  );
+
+  const handleDropItem = useCallback(
+    (id: string) => {
+      dropItem(id);
+      showNotice('Moved to Archive', 'Saved');
+    },
+    [dropItem, showNotice],
+  );
+
+  const handleDeleteItem = useCallback(
+    (id: string) => {
+      deleteItem(id);
+      showNotice('Item deleted', 'Removed');
+    },
+    [deleteItem, showNotice],
+  );
+
+  const handleUpdateItem = useCallback(
+    (itemId: string, patch: Parameters<typeof updateItem>[1]) => {
+      updateItem(itemId, patch);
+      showNotice('Changes updated', 'Saved');
+    },
+    [updateItem, showNotice],
+  );
+
+  const handleUpsertJournalEntry = useCallback(
+    (date: string, patch: Parameters<typeof upsertJournalEntry>[1]) => {
+      upsertJournalEntry(date, patch);
+      if ('mood' in patch) {
+        showNotice('Mood updated', 'Saved');
+      } else if ('tags' in patch) {
+        showNotice('Journal tags updated', 'Saved');
+      }
+    },
+    [upsertJournalEntry, showNotice],
+  );
+
+  const handleAddSubgroup = useCallback(
+    (scope: Parameters<typeof addSubgroup>[0], name: string) => {
+      if (!name.trim()) return;
+      addSubgroup(scope, name);
+      showNotice('Category added', 'Saved');
+    },
+    [addSubgroup, showNotice],
+  );
+
+  const handleRemoveSubgroup = useCallback(
+    (id: string) => {
+      removeSubgroup(id);
+      showNotice('Category removed', 'Saved');
+    },
+    [removeSubgroup, showNotice],
+  );
+
+  const handleSetCurrency = useCallback(
+    (symbol: string) => {
+      setCurrencySymbol(symbol);
+      showNotice('Currency updated', 'Saved');
+    },
+    [setCurrencySymbol, showNotice],
+  );
+
+  const handleExportJson = useCallback(() => {
+    exportJson();
+    showNotice('Backup exported', 'Saved');
+  }, [exportJson, showNotice]);
+
+  const handleImportJson = useCallback(
+    (raw: string) => {
+      importJson(raw);
+      showNotice('Backup imported', 'Saved');
+    },
+    [importJson, showNotice],
+  );
+
+  const handleResetWorkspace = useCallback(() => {
+    resetWorkspace();
+    showNotice('Workspace cleared', 'Saved');
+  }, [resetWorkspace, showNotice]);
+
   const openAddModal = (kind: ItemKind = 'task') => {
     setAddDefaultKind(kind);
     setAddOpen(true);
@@ -488,7 +668,10 @@ export function App() {
           Boolean(vapidPublicKey) && (
             <NotificationGuideBanner
               userId={user.id}
-              onEnabled={() => setPushActive(true)}
+              onEnabled={() => {
+                setPushActive(true);
+                showNotice('Task reminders enabled', 'Saved');
+              }}
               onDismiss={() => {
                 setNotifBannerDismissed(true);
                 void saveNotifPromptDismissed(user.id);
@@ -506,13 +689,13 @@ export function App() {
               currencySymbol={store.currencySymbol}
               forcedMobileTab={tourMobileTab}
               onSelectItem={(item) => setSelectedItemId(item.id)}
-              onToggleTask={toggleTask}
-              onToggleStep={toggleStep}
-              onAddStep={addStep}
-              onUpdateSavings={updateSavings}
-              onMarkBought={markBought}
-              onRestoreItem={restoreItem}
-              onDeleteItem={deleteItem}
+              onToggleTask={handleToggleTask}
+              onToggleStep={handleToggleStep}
+              onAddStep={handleAddStep}
+              onUpdateSavings={handleUpdateSavings}
+              onMarkBought={handleMarkBought}
+              onRestoreItem={handleRestoreItem}
+              onDeleteItem={handleDeleteItem}
               onOpenAdd={openAddModal}
             />
           )}
@@ -521,7 +704,7 @@ export function App() {
             <TasksView
               items={store.items}
               subgroups={store.subgroups}
-              onToggleTask={toggleTask}
+              onToggleTask={handleToggleTask}
               onSelectItem={(item) => setSelectedItemId(item.id)}
               onOpenAdd={openAddModal}
             />
@@ -531,8 +714,8 @@ export function App() {
             <MilestoneCardsView
               kind="goal"
               items={store.items}
-              onToggleStep={toggleStep}
-              onAddStep={addStep}
+              onToggleStep={handleToggleStep}
+              onAddStep={handleAddStep}
               onSelectItem={(item) => setSelectedItemId(item.id)}
               onOpenAdd={openAddModal}
             />
@@ -543,8 +726,8 @@ export function App() {
               items={store.items}
               currencySymbol={store.currencySymbol}
               totalStillToBuy={metrics.totalStillToBuy}
-              onUpdateSavings={updateSavings}
-              onMarkBought={markBought}
+              onUpdateSavings={handleUpdateSavings}
+              onMarkBought={handleMarkBought}
               onSelectItem={(item) => setSelectedItemId(item.id)}
               onOpenAdd={openAddModal}
             />
@@ -554,8 +737,8 @@ export function App() {
             <MilestoneCardsView
               kind="skill"
               items={store.items}
-              onToggleStep={toggleStep}
-              onAddStep={addStep}
+              onToggleStep={handleToggleStep}
+              onAddStep={handleAddStep}
               onSelectItem={(item) => setSelectedItemId(item.id)}
               onOpenAdd={openAddModal}
             />
@@ -565,15 +748,15 @@ export function App() {
             <JournalView
               entries={store.journalEntries}
               completionLogs={store.completionLogs}
-              onUpsertEntry={upsertJournalEntry}
+              onUpsertEntry={handleUpsertJournalEntry}
             />
           )}
 
           {view === 'archive' && (
             <ArchiveView
               items={store.items}
-              onRestoreItem={restoreItem}
-              onDeleteItem={deleteItem}
+              onRestoreItem={handleRestoreItem}
+              onDeleteItem={handleDeleteItem}
               onSelectItem={(item) => setSelectedItemId(item.id)}
             />
           )}
@@ -737,22 +920,22 @@ export function App() {
         subgroups={store.subgroups}
         currencySymbol={store.currencySymbol}
         onClose={() => setAddOpen(false)}
-        onCreate={addItem}
+        onCreate={handleAddItem}
       />
 
       <ItemDetailModal
         item={selectedItem}
         currencySymbol={store.currencySymbol}
         onClose={() => setSelectedItemId(null)}
-        onToggleTask={toggleTask}
-        onToggleStep={toggleStep}
-        onAddStep={addStep}
-        onUpdateSavings={updateSavings}
-        onMarkBought={markBought}
-        onUpdateItem={updateItem}
-        onDropItem={dropItem}
-        onRestoreItem={restoreItem}
-        onDeleteItem={deleteItem}
+        onToggleTask={handleToggleTask}
+        onToggleStep={handleToggleStep}
+        onAddStep={handleAddStep}
+        onUpdateSavings={handleUpdateSavings}
+        onMarkBought={handleMarkBought}
+        onUpdateItem={handleUpdateItem}
+        onDropItem={handleDropItem}
+        onRestoreItem={handleRestoreItem}
+        onDeleteItem={handleDeleteItem}
       />
 
       <AuthModal
@@ -762,17 +945,20 @@ export function App() {
         subgroups={store.subgroups}
         currencySymbol={store.currencySymbol}
         onClose={() => setAuthOpen(false)}
-        onAddSubgroup={addSubgroup}
-        onRemoveSubgroup={removeSubgroup}
-        onCurrencyChange={setCurrencySymbol}
-        onExportJson={exportJson}
-        onImportJson={importJson}
-        onResetWorkspace={resetWorkspace}
+        onAddSubgroup={handleAddSubgroup}
+        onRemoveSubgroup={handleRemoveSubgroup}
+        onCurrencyChange={handleSetCurrency}
+        onExportJson={handleExportJson}
+        onImportJson={handleImportJson}
+        onResetWorkspace={handleResetWorkspace}
         onReplayTour={() => {
           setAuthOpen(false);
           setTourOpen(true);
         }}
-        onPushStatusChange={setPushActive}
+        onPushStatusChange={(active) => {
+          setPushActive(active);
+          showNotice(active ? 'Task reminders enabled' : 'Task reminders disabled', 'Saved');
+        }}
       />
 
       <GuidedTour
@@ -780,6 +966,8 @@ export function App() {
         onNavigateView={handleTourNavigate}
         onClose={handleTourClose}
       />
+
+      <ActionToast toast={toast} />
     </div>
   );
 }

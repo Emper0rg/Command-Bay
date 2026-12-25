@@ -27,6 +27,7 @@ import type {
 } from '../types/tracker';
 import { TelemetryRing, WeekDotMatrix } from './ChromeAssets';
 import { SlidingGlassNav } from './SlidingGlassNav';
+import { TaskCheckButton } from './ActionFeedback';
 
 interface SharedCallbacks {
   currencySymbol: string;
@@ -65,18 +66,13 @@ const TaskRow: React.FC<{
 
   return (
     <div className="group flex items-center gap-2.5 py-1 text-sm">
-      <button
-        type="button"
-        onClick={() => onToggle(item.id)}
-        className={`w-3.5 h-3.5 rounded-full border-[1.5px] shrink-0 flex items-center justify-center transition cursor-pointer ${
-          overdue
-            ? 'border-[#FF3B3B] hover:bg-[#FF3B3B]/20'
-            : 'border-[#DBEAE5]/85 hover:bg-[#DBEAE5]/20'
-        }`}
-        aria-label={`Complete ${item.title}`}
-      >
-        {item.status === 'done' && <Check className="w-2.5 h-2.5 text-[#DBEAE5]" />}
-      </button>
+      <TaskCheckButton
+        completed={item.status === 'done'}
+        overdue={overdue}
+        size="sm"
+        ariaLabel={`Complete ${item.title}`}
+        onComplete={() => onToggle(item.id)}
+      />
       <button
         type="button"
         onClick={() => onSelect(item)}
@@ -491,13 +487,12 @@ export const TasksView: React.FC<{
                 className="flex items-center justify-between gap-3 py-3 hover:bg-[#162329]/35 px-2 rounded-xl"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => onToggleTask(t.id)}
-                    className={`w-4 h-4 rounded-full border-[1.5px] shrink-0 cursor-pointer ${
-                      overdue ? 'border-[#FF3B3B]' : 'border-[#DBEAE5]'
-                    }`}
-                    aria-label={`Complete ${t.title}`}
+                  <TaskCheckButton
+                    completed={t.status === 'done'}
+                    overdue={overdue}
+                    size="md"
+                    ariaLabel={`Complete ${t.title}`}
+                    onComplete={() => onToggleTask(t.id)}
                   />
                   <button
                     type="button"
@@ -627,16 +622,16 @@ export const MilestoneCardsView: React.FC<{
                     className="w-full flex items-center gap-2.5 text-left py-1.5 px-2.5 rounded-xl bg-[#010101]/45 border border-[#8FA8AD]/15 hover:border-[#DBEAE5]/35 cursor-pointer"
                   >
                     <span
-                      className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                      className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-all duration-300 ${
                         step.done
-                          ? 'bg-[#DBEAE5] border-[#DBEAE5] text-[#010101]'
+                          ? 'bg-[#FFD23F]/15 border-[#FFD23F] text-[#FFD23F] rotate-[360deg] shadow-[0_0_8px_rgba(255,210,63,0.45)]'
                           : 'border-[#8FA8AD]'
                       }`}
                     >
                       {step.done && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                     </span>
                     <span
-                      className={`text-xs ${
+                      className={`text-xs transition-colors ${
                         step.done ? 'line-through text-[#8FA8AD]' : 'text-[#DBEAE5]'
                       }`}
                     >

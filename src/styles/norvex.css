@@ -465,6 +465,54 @@ body,
   }
 }
 
+@keyframes yellowRingFill {
+  0% {
+    stroke-dashoffset: 60;
+    stroke: #8fa8ad;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    stroke: #ffd23f;
+  }
+}
+
+@keyframes yellowCheckDraw {
+  0% {
+    stroke-dashoffset: 16;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes circleRotateYellow {
+  0% {
+    transform: rotate(0deg) scale(0.9);
+  }
+  55% {
+    transform: rotate(360deg) scale(1.16);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes toastSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .anim-rise {
   animation: norvexRiseIn 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -487,6 +535,22 @@ body,
 
 .anim-journal-dot {
   animation: journalSavedPulse 900ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.anim-yellow-ring-fill {
+  animation: yellowRingFill 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-yellow-check-draw {
+  animation: yellowCheckDraw 260ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+.anim-circle-rotate-yellow {
+  animation: circleRotateYellow 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-toast-in {
+  animation: toastSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .tour-spotlight-ring {
@@ -529,11 +593,16 @@ body,
   .anim-halftone,
   .anim-view-in,
   .anim-journal-dot,
+  .anim-toast-in,
+  .anim-yellow-ring-fill,
+  .anim-yellow-check-draw,
+  .anim-circle-rotate-yellow,
   .btn-saved-flash {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
     filter: none !important;
+    stroke-dashoffset: 0 !important;
   }
   .glass-nav-slider,
   .mobile-dock-pill,
