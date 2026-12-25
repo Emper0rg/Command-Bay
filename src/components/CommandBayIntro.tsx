@@ -26,11 +26,15 @@ interface LayoutMetrics {
   ringRad: number;
 }
 
-const TOTAL_DURATION = 5.0; // seconds before handoff
+const TOTAL_DURATION = 4.95; // seconds before opening app
 const FADE_START = 4.35;
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const easeOutCubic = (v: number) => 1 - Math.pow(1 - clamp01(v), 3);
+const easeInOutCubic = (v: number) => {
+  const x = clamp01(v);
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+};
 
 function readSafeInsets() {
   const style = getComputedStyle(document.documentElement);
@@ -137,9 +141,9 @@ export const CommandBayIntro: React.FC<CommandBayIntroProps> = ({ onComplete }) 
 
         const safe = readSafeInsets();
         const availW = Math.max(240, w - safe.left - safe.right - 32);
-        const availH = Math.max(240, h - safe.top - safe.bottom - 78);
+        const availH = Math.max(240, h - safe.top - safe.bottom - 36);
 
-        let titleSize = Math.max(26, Math.min(availW / 5.4, availH / 4.3, 126));
+        let titleSize = Math.max(26, Math.min(availW / 5.4, availH / 4.2, 126));
 
         const off = document.createElement('canvas');
         off.width = w;
@@ -297,34 +301,96 @@ export const CommandBayIntro: React.FC<CommandBayIntroProps> = ({ onComplete }) 
       ctx.font = getBayFont(m.baySize);
       ctx.fillText('Bay', m.w / 2, m.bayY);
 
-      // Single pie chart filling 0% -> 100%, shifting from grey to yellow
-      const k = easeOutCubic((t - 1.95) / 1.95);
+      // Single enhanced pie/ring filling 0% -> 100% (grey -> yellow), then animated yellow checkmark
+      const fillProgress = easeInOutCubic((t - 1.55) / 1.7);
       const cx = m.w / 2;
       const cy = m.ringsY;
       const pieOuter = m.ringRad;
-      const pieInner = m.ringRad * 0.52;
+      const pieInner = m.ringRad * 0.54;
       const midR = (pieOuter + pieInner) / 2;
       const bandWidth = pieOuter - pieInner;
 
-      // Interpolate RGB from mist grey (143, 152, 158) -> vivid yellow (255, 210, 63)
-      const rCol = Math.round(143 + (255 - 143) * k);
-      const gCol = Math.round(152 + (210 - 152) * k);
-      const bCol = Math.round(158 + (63 - 158) * k);
+      // Smoothly shift neutral grey (142, 152, 158) -> vivid yellow (255, 210, 63)
+      const rCol = Math.round(142 + (255 - 142) * fillProgress);
+      const gCol = Math.round(152 + (210 - 152) * fillProgress);
+      const bCol = Math.round(158 + (63 - 158) * fillProgress);
       const fillCol = `rgb(${rCol}, ${gCol}, ${bCol})`;
 
-      // Neutral grey base ring
-      const baseAlpha = fadeOut * clamp01((t - 1.8) / 0.45);
-      ctx.globalAlpha = baseAlpha * 0.28;
-      ctx.strokeStyle = '#8fa8ad';
+      const baseAlpha = fadeOut * clamp01((t - 1.4) / 0.4);
+      const startAngle = -Math.PI / 2;
+
+      // Subtle inner backing disc for crisp pie contrast
+      ctx.save();
+      ctx.globalAlpha = baseAlpha * 0.22;
+      ctx.fillStyle = '#162329';
+      ctx.beginPath();
+      ctx.arc(cx, cy, pieOuter, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Neutral grey empty ring track
+      ctx.globalAlpha = baseAlpha * 0.3;
+      ctx.strokeStyle = '#8e989e';
       ctx.lineWidth = bandWidth;
       ctx.beginPath();
       ctx.arc(cx, cy, midR, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Crisp inner & outer chrome borders
-      ctx.globalAlpha = baseAlpha * 0.42;
-      ctx.strokeStyle = 'rgba(219, 234, 229, 0.55)';
-      ctx.lineWidth = 1;
+      if (fillProgress > 0.002) {
+        const endAngle = startAngle + Math.PI * 2 * fillProgress;
+
+        // Ambient glow strictly behind the filled ring (clipped to avoid jagged bleed)
+        ctx.save();
+        ctx.globalAlpha = fadeOut * (0.16 + 0.26 * fillProgress);
+        ctx.strokeStyle = fillCol;
+        ctx.lineWidth = bandWidth * 1.25;
+        ctx.lineCap = fillProgress >= 0.99 ? 'butt' : 'round';
+        ctx.shadowColor = fillCol;
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(cx, cy, midR, startAngle, endAngle);
+        ctx.stroke();
+        ctx.restore();
+
+        // Crisp liquid-smooth ring sweep bounded inside the track
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, pieOuter, 0, Math.PI * 2);
+        ctx.arc(cx, cy, pieInner, 0, Math.PI * 2, true);
+        ctx.clip();
+
+        ctx.globalAlpha = fadeOut * 0.98;
+        ctx.strokeStyle = fillCol;
+        ctx.lineWidth = bandWidth + 1.5;
+        ctx.lineCap = fillProgress >= 0.99 ? 'butt' : 'round';
+        ctx.beginPath();
+        ctx.arc(cx, cy, midR, startAngle, endAngle);
+        ctx.stroke();
+
+        // Subtle inner rim highlight
+        ctx.globalAlpha = fadeOut * 0.28;
+        ctx.strokeStyle = '#fff9d6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, pieOuter - 1.5, startAngle, endAngle);
+        ctx.stroke();
+        ctx.restore();
+
+        // Leading luminous tip orb while filling
+        if (fillProgress < 0.995) {
+          const tipX = cx + Math.cos(endAngle) * midR;
+          const tipY = cy + Math.sin(endAngle) * midR;
+          ctx.globalAlpha = fadeOut * 0.92;
+          ctx.fillStyle = '#fff6c4';
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, Math.max(2.2, bandWidth * 0.22), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Precision outer & inner glass ring bezels drawn on top for anti-aliased edges
+      ctx.globalAlpha = baseAlpha * 0.55;
+      ctx.strokeStyle = fillProgress >= 0.99 ? 'rgba(255, 226, 117, 0.72)' : 'rgba(219, 234, 229, 0.55)';
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.arc(cx, cy, pieOuter, 0, Math.PI * 2);
       ctx.stroke();
@@ -332,29 +398,61 @@ export const CommandBayIntro: React.FC<CommandBayIntroProps> = ({ onComplete }) 
       ctx.arc(cx, cy, pieInner, 0, Math.PI * 2);
       ctx.stroke();
 
-      if (k > 0.005) {
-        const endAngle = -Math.PI / 2 + Math.PI * 2 * k;
-        // Soft outer glow pass intensifying toward yellow
-        ctx.globalAlpha = fadeOut * (0.14 + 0.22 * k);
-        ctx.strokeStyle = fillCol;
-        ctx.lineWidth = bandWidth * 1.4;
-        ctx.beginPath();
-        ctx.arc(cx, cy, midR, -Math.PI / 2, endAngle);
-        ctx.stroke();
-
-        // Active filled pie sweep
-        ctx.globalAlpha = fadeOut * 0.96;
-        ctx.lineWidth = bandWidth;
-        ctx.beginPath();
-        ctx.arc(cx, cy, midR, -Math.PI / 2, endAngle);
-        ctx.stroke();
+      // Percentage readout fades cleanly as 100% hands off to yellow checkmark
+      const tickElapsed = t - 3.25;
+      const pctFade = tickElapsed > 0 ? 1 - clamp01(tickElapsed / 0.16) : 1;
+      if (pctFade > 0.01) {
+        ctx.globalAlpha = baseAlpha * pctFade;
+        ctx.fillStyle = fillCol;
+        ctx.font = getTitleFont(Math.max(10, Math.round(pieInner * 0.62)));
+        ctx.fillText(`${Math.round(fillProgress * 100)}%`, cx, cy + 1);
       }
 
-      // Live 0% -> 100% readout inside the ring
-      ctx.globalAlpha = baseAlpha;
-      ctx.fillStyle = fillCol;
-      ctx.font = getTitleFont(Math.max(11, Math.round(pieInner * 0.72)));
-      ctx.fillText(`${Math.round(k * 100)}%`, cx, cy + 1);
+      // Yellow completion ring halo + smooth animated checkmark once 100% reached
+      if (tickElapsed > 0) {
+        const haloP = easeOutCubic(tickElapsed / 0.55);
+        if (haloP < 0.99) {
+          ctx.globalAlpha = fadeOut * (1 - haloP) * 0.55;
+          ctx.strokeStyle = '#ffd23f';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, pieOuter + haloP * (m.ringRad * 0.38), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const checkP = easeOutCubic(tickElapsed / 0.38);
+        const s = pieInner * 0.56;
+        const p0x = cx - s * 0.68;
+        const p0y = cy + s * 0.04;
+        const p1x = cx - s * 0.16;
+        const p1y = cy + s * 0.56;
+        const p2x = cx + s * 0.74;
+        const p2y = cy - s * 0.48;
+
+        const seg1End = 0.38;
+        ctx.save();
+        ctx.globalAlpha = fadeOut;
+        ctx.strokeStyle = '#ffd23f';
+        ctx.lineWidth = Math.max(2.6, pieInner * 0.16);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = 'rgba(255, 210, 63, 0.85)';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(p0x, p0y);
+
+        if (checkP <= seg1End) {
+          const k1 = checkP / seg1End;
+          ctx.lineTo(p0x + (p1x - p0x) * k1, p0y + (p1y - p0y) * k1);
+        } else {
+          const k2 = clamp01((checkP - seg1End) / (1 - seg1End));
+          ctx.lineTo(p1x, p1y);
+          ctx.lineTo(p1x + (p2x - p1x) * k2, p1y + (p2y - p1y) * k2);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
 
       ctx.restore();
       ctx.globalAlpha = 1;
@@ -430,20 +528,6 @@ export const CommandBayIntro: React.FC<CommandBayIntroProps> = ({ onComplete }) 
         aria-label="Command Bay opening animation"
         className="block w-full h-full"
       />
-      <button
-        type="button"
-        onClick={finishIntro}
-        aria-label="Skip intro"
-        style={{
-          right: 'calc(16px + env(safe-area-inset-right, 0px))',
-          bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
-          minWidth: '64px',
-          minHeight: '44px',
-        }}
-        className="fixed px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-[#f4f4f4] border border-white/30 font-doto text-xs tracking-wider cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DBEAE5]"
-      >
-        SKIP
-      </button>
     </div>
   );
 };
