@@ -331,7 +331,7 @@ export function App() {
               title={pushActive ? 'Task reminders active' : 'Enable task reminders'}
               aria-label="Task reminders"
             >
-              <Bell className={`w-4 h-4 ${pushActive ? 'text-[#5EA3B5]' : 'text-[#8FA8AD]'}`} />
+              <Bell className={`w-4 h-4 ${pushActive ? 'text-[#5EA3B5]' : 'text-[#DBEAE5]'}`} />
               {pushActive && (
                 <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#5EA3B5]" />
               )}
@@ -385,7 +385,7 @@ export function App() {
               title={pushActive ? 'Task reminders active' : 'Enable task reminders'}
               aria-label="Task reminders"
             >
-              <Bell className={`w-4 h-4 ${pushActive ? 'text-[#5EA3B5]' : 'text-[#8FA8AD]'}`} />
+              <Bell className={`w-4 h-4 ${pushActive ? 'text-[#5EA3B5]' : 'text-[#DBEAE5]'}`} />
               {pushActive && (
                 <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#5EA3B5]" />
               )}
@@ -410,8 +410,20 @@ export function App() {
             </button>
           </div>
 
-          {/* Mobile (<768px) Sync / Guide / Account Pill */}
+          {/* Mobile (<768px) Reminders / Guide / Sync Pill */}
           <div className="flex md:hidden items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setAuthOpen(true)}
+              className="chrome-pill-idle p-2 rounded-full cursor-pointer relative"
+              title={pushActive ? 'Task reminders active' : 'Enable task reminders'}
+              aria-label="Task reminders"
+            >
+              <Bell className={`w-3.5 h-3.5 ${pushActive ? 'text-[#5EA3B5]' : 'text-[#DBEAE5]'}`} />
+              {pushActive && (
+                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#5EA3B5]" />
+              )}
+            </button>
             <button
               type="button"
               onClick={() => setTourOpen(true)}
