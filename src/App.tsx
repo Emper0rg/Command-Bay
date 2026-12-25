@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { Cloud, CloudOff, HelpCircle, UserCircle2, WifiOff } from 'lucide-react';
+import { Bell, Cloud, CloudOff, HelpCircle, UserCircle2, WifiOff } from 'lucide-react';
 import { AddModal } from './components/AddModal';
 import { AuthModal } from './components/AuthModal';
 import { ChromeEmblem } from './components/ChromeAssets';
@@ -27,6 +27,7 @@ import {
 } from './components/SectionViews';
 import { SlidingGlassNav } from './components/SlidingGlassNav';
 import { formatHeaderDate } from './data/seed';
+import { getActivePushSubscription } from './lib/pushClient';
 import { isSupabaseConfigured, supabase } from './lib/supabaseClient';
 import { useTrackerStore } from './state/useTrackerStore';
 import type { ItemKind, NavView, TrackerItem } from './types/tracker';
@@ -71,7 +72,33 @@ export function App() {
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
   const [introDone, setIntroDone] = useState(false);
   const handleIntroComplete = useCallback(() => setIntroDone(true), []);
-  const [view, setView] = useState<NavView>('home');
+  const [view, setView] = useState<NavView>(() => {
+    if (typeof window === 'undefined') return 'home';
+    const param = new URLSearchParams(window.location.search).get('view') as NavView | null;
+    const valid: NavView[] = ['home', 'tasks', 'goals', 'to_buy', 'skills', 'journal', 'archive'];
+    return param && valid.includes(param) ? param : 'home';
+  });
+  const [pushActive, setPushActive] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.search.includes('view=')) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setPushActive(false);
+      return;
+    }
+    let cancelled = false;
+    getActivePushSubscription().then((sub) => {
+      if (!cancelled) setPushActive(Boolean(sub));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
   const [addOpen, setAddOpen] = useState(false);
   const [addDefaultKind, setAddDefaultKind] = useState<ItemKind>('task');
   const [authOpen, setAuthOpen] = useState(false);
@@ -299,6 +326,18 @@ export function App() {
             </button>
             <button
               type="button"
+              onClick={() => setAuthOpen(true)}
+              className="chrome-pill-idle p-2 rounded-full cursor-pointer relative"
+              title={pushActive ? 'Task reminders active' : 'Enable task reminders'}
+              aria-label="Task reminders"
+            >
+              <Bell className={`w-4 h-4 ${pushActive ? 'text-[#5EA3B5]' : 'text-[#8FA8AD]'}`} />
+              {pushActive && (
+                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#5EA3B5]" />
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => setTourOpen(true)}
               className="chrome-pill-idle p-2 rounded-full cursor-pointer"
               title="How COMMAND Bay works"
@@ -338,6 +377,18 @@ export function App() {
               className="chrome-add-btn px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer"
             >
               + Add
+            </button>
+            <button
+              type="button"
+              onClick={() => setAuthOpen(true)}
+              className="chrome-pill-idle p-2 rounded-full cursor-pointer relative"
+              title={pushActive ? 'Task reminders active' : 'Enable task reminders'}
+              aria-label="Task reminders"
+            >
+              <Bell className={`w-4 h-4 ${pushActive ? 'text-[#5EA3B5]' : 'text-[#8FA8AD]'}`} />
+              {pushActive && (
+                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#5EA3B5]" />
+              )}
             </button>
             <button
               type="button"
@@ -679,6 +730,7 @@ export function App() {
           setAuthOpen(false);
           setTourOpen(true);
         }}
+        onPushStatusChange={setPushActive}
       />
 
       <GuidedTour

@@ -1,6 +1,25 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { Compass, Download, LogOut, Plus, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
+import {
+  Bell,
+  BellOff,
+  Compass,
+  Download,
+  LogOut,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import {
+  disableDevicePush,
+  enableDevicePush,
+  getActivePushSubscription,
+  isIosNeedsInstall,
+  isPushSupported,
+  vapidPublicKey,
+} from '../lib/pushClient';
 import { signOutUser } from '../lib/supabaseClient';
 import type { SyncState, UserSubgroup } from '../types/tracker';
 import { ChromeEmblem } from './ChromeAssets';
@@ -20,6 +39,7 @@ interface AuthModalProps {
   onImportJson: (raw: string) => void;
   onResetWorkspace: () => void;
   onReplayTour?: () => void;
+  onPushStatusChange?: (active: boolean) => void;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
@@ -36,6 +56,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onImportJson,
   onResetWorkspace,
   onReplayTour,
+  onPushStatusChange,
 }) => {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +65,49 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [newScope, setNewScope] = useState<UserSubgroup['scope']>('business');
   const [newGroupName, setNewGroupName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [pushActive, setPushActive] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushStatusMsg, setPushStatusMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !user) return;
+    let cancelled = false;
+    getActivePushSubscription().then((sub) => {
+      if (!cancelled) {
+        const active = Boolean(sub);
+        setPushActive(active);
+        onPushStatusChange?.(active);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, user, onPushStatusChange]);
+
+  const handleTogglePush = async () => {
+    if (!user || pushBusy) return;
+    setPushBusy(true);
+    setPushStatusMsg(null);
+    setError(null);
+    try {
+      if (pushActive) {
+        await disableDevicePush(user.id);
+        setPushActive(false);
+        onPushStatusChange?.(false);
+        setPushStatusMsg('Task reminders turned off on this device.');
+      } else {
+        await enableDevicePush(user.id);
+        setPushActive(true);
+        onPushStatusChange?.(true);
+        setPushStatusMsg('Task reminders enabled on this device.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update notifications.');
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   if (!open) return null;
 
@@ -125,6 +189,62 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <OtpAuthPanel />
           )}
         </div>
+
+        {/* Task Reminders (Background Web Push) */}
+        {user && (
+          <div className="glass-card-subtle p-4 mb-5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-doto text-xs text-[#8FA8AD]">TASK REMINDERS (PUSH)</span>
+              <span
+                className={`text-[10px] font-doto px-2.5 py-0.5 rounded-full border ${
+                  pushActive
+                    ? 'border-[#5EA3B5]/60 text-[#DBEAE5] bg-[#3D616D]/35'
+                    : 'border-[#8FA8AD]/30 text-[#8FA8AD]'
+                }`}
+              >
+                {pushActive
+                  ? 'ACTIVE'
+                  : isIosNeedsInstall()
+                    ? 'ADD TO HOME SCREEN'
+                    : typeof Notification !== 'undefined' && Notification.permission === 'denied'
+                      ? 'BLOCKED'
+                      : 'OFF'}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-[#8FA8AD] flex-1 min-w-[200px] m-0">
+                {isIosNeedsInstall()
+                  ? 'On iPhone/iPad: tap Share → Add to Home Screen, then open the installed app to enable reminders.'
+                  : !isPushSupported()
+                    ? 'Push alerts require a modern browser with Service Worker notification support.'
+                    : !vapidPublicKey
+                      ? 'Push server key not configured yet.'
+                      : 'Receive gentle nudges when a task is due soon or due now — even when the app is closed.'}
+              </p>
+              <button
+                type="button"
+                disabled={pushBusy || (!isPushSupported() && !pushActive) || (!vapidPublicKey && !pushActive)}
+                onClick={handleTogglePush}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 ${
+                  pushActive ? 'chrome-pill-idle' : 'chrome-pill-active'
+                }`}
+              >
+                {pushActive ? (
+                  <>
+                    <BellOff className="w-3.5 h-3.5" />
+                    {pushBusy ? 'Updating...' : 'Turn off'}
+                  </>
+                ) : (
+                  <>
+                    <Bell className="w-3.5 h-3.5" />
+                    {pushBusy ? 'Enabling...' : 'Enable alerts'}
+                  </>
+                )}
+              </button>
+            </div>
+            {pushStatusMsg && <p className="text-xs text-[#5EA3B5] m-0">{pushStatusMsg}</p>}
+          </div>
+        )}
 
         {/* Personal Subgroups & Currency */}
         <div className="glass-card-subtle p-4 mb-5 space-y-3">

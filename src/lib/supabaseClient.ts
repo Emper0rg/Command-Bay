@@ -66,6 +66,26 @@ export function toSafeAuthError(err: unknown, fallback: string): string {
 export async function signOutUser() {
   try {
     if (supabase) {
+      try {
+        if ('serviceWorker' in navigator && 'PushManager' in window) {
+          const { data } = await supabase.auth.getUser();
+          const uid = data.user?.id;
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) {
+            if (uid) {
+              await supabase
+                .from('push_subscriptions')
+                .delete()
+                .eq('user_id', uid)
+                .eq('endpoint', sub.endpoint);
+            }
+            await sub.unsubscribe();
+          }
+        }
+      } catch {
+        // Proceed with sign-out even if push cleanup fails
+      }
       await supabase.auth.signOut();
     }
   } finally {

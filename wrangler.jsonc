@@ -1,0 +1,33 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "command-bay",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-25",
+  "upload_source_maps": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page"
+  },
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  },
+  "vars": {
+    "SUPABASE_URL": "https://orvepeqicatetyvkorim.supabase.co",
+    "VAPID_SUBJECT": "mailto:support@command-bay.guru-vishnu798.workers.dev",
+    "VAPID_PUBLIC_KEY": "BAur_F78shk_LsO0hAOdmeo22FcQpK7wRVKrQfFidjlr20s_sQoCLcCVDFLxdt_CqbEyPDrq2M0VzPI9dws0gUE"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
+    }
+  }
+}
