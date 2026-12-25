@@ -90,10 +90,20 @@ export async function enableDevicePush(userId: string): Promise<void> {
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   if (!sub) {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-    });
+    try {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (/push service not available|push service error|abort/i.test(msg)) {
+        throw new Error(
+          'This browser or embedded pane has background push disabled. Open COMMAND Bay in Chrome, Edge, Firefox, or Safari (or enable "Use Google services for push messaging" in Brave Privacy Settings).',
+        );
+      }
+      throw err;
+    }
   }
 
   const p256dh = arrayBufferToBase64Url(sub.getKey('p256dh'));
