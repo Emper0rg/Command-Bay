@@ -2,6 +2,12 @@ import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState
 import { ArrowLeft, ArrowRight, Check, Compass, X } from 'lucide-react';
 import type { NavView } from '../types/tracker';
 
+export interface TourActionRow {
+  label: string;
+  desc: string;
+  tone?: 'chrome' | 'crimson' | 'teal';
+}
+
 export interface TourStep {
   id: string;
   view: NavView;
@@ -9,8 +15,7 @@ export interface TourStep {
   selector: string;
   badge: string;
   title: string;
-  body: React.ReactNode;
-  uiRef: string;
+  actions: TourActionRow[];
 }
 
 export const COMMAND_BAY_TOUR_STEPS: TourStep[] = [
@@ -18,126 +23,94 @@ export const COMMAND_BAY_TOUR_STEPS: TourStep[] = [
     id: 'navigation',
     view: 'home',
     selector: '[data-tour="nav-bar"]',
-    badge: 'STEP 01 · NAVIGATION',
-    title: 'Sliding Liquid-Glass Bar',
-    uiRef: 'Highlighted: Navigation Bar (Home · Tasks · Goals · To-buy · Skills · Journal · Archive)',
-    body: (
-      <>
-        Use this frosted chrome bar to glide smoothly between views — the dashboard, detailed{' '}
-        <strong className="text-[#DBEAE5]">Tasks / Goals / To-buy / Skills</strong> pages, your{' '}
-        <strong className="text-[#DBEAE5]">Journal</strong>, and <strong className="text-[#DBEAE5]">Archive</strong>.
-      </>
-    ),
+    badge: '01 · NAV BAR',
+    title: 'Switch Sections',
+    actions: [
+      { label: 'Home', desc: 'Dashboard overview' },
+      { label: 'Tasks / Goals / To-buy / Skills', desc: 'Open each full list' },
+      { label: 'Journal / Archive', desc: 'Daily notes & finished items' },
+    ],
   },
   {
     id: 'rings',
     view: 'home',
     selector: '[data-tour="telemetry-rings"]',
-    badge: 'STEP 02 · LIVE METRICS',
-    title: 'Animated Rings & This Week',
-    uiRef: 'Highlighted: 4 Progress Rings & THIS WEEK Matrix',
-    body: (
-      <>
-        Your four chrome gauges (<strong className="text-[#DBEAE5]">Tasks</strong>,{' '}
-        <strong className="text-[#DBEAE5]">Goals</strong>,{' '}
-        <strong className="text-[#DBEAE5]">To-buy saved</strong>, and{' '}
-        <strong className="text-[#DBEAE5]">Skills</strong>) sweep automatically as you progress.{' '}
-        <strong className="text-[#DBEAE5]">THIS WEEK</strong> tracks your daily completion dots Mon–Sun.
-      </>
-    ),
+    badge: '02 · RINGS',
+    title: 'Progress Overview',
+    actions: [
+      { label: '4 Rings', desc: 'Move as you finish items', tone: 'teal' },
+      { label: 'THIS WEEK', desc: 'Daily completion dots (Mon–Sun)' },
+    ],
   },
   {
     id: 'add',
     view: 'home',
     selector: '[data-tour="add-btn"]',
-    badge: 'STEP 03 · CREATE ANYTHING',
-    title: 'One "+ Add" Button',
-    uiRef: 'Highlighted: + Add Button',
-    body: (
-      <>
-        Start everything from <strong className="text-[#FF6B63]">+ Add</strong>. Pick{' '}
-        <strong className="text-[#DBEAE5]">Task</strong>, <strong className="text-[#DBEAE5]">Goal</strong>,{' '}
-        <strong className="text-[#DBEAE5]">To-buy</strong>, or <strong className="text-[#DBEAE5]">Skill</strong>, set a
-        calendar date &amp; time or repeat cycle, and tap <strong className="text-[#DBEAE5]">Save</strong>.
-      </>
-    ),
+    badge: '03 · + ADD',
+    title: 'Create Items',
+    actions: [
+      { label: '+ Add', desc: 'Choose Task, Goal, To-buy, or Skill', tone: 'crimson' },
+      { label: 'Date & Repeat', desc: 'Pick calendar due date or schedule' },
+      { label: 'Save', desc: 'Adds directly to your dashboard' },
+    ],
   },
   {
     id: 'tasks',
     view: 'home',
     mobileHomeTab: 'tasks',
     selector: '[data-tour="tasks-card"]',
-    badge: 'STEP 04 · DAILY FLOW',
-    title: 'Tasks, Repeating Chores & Overdue',
-    uiRef: 'Highlighted: TASKS Panel & Circle Tick',
-    body: (
-      <>
-        Tap the circle next to a task to tick it off: normal tasks move to{' '}
-        <strong className="text-[#DBEAE5]">Archive</strong>, repeating chores jump to their next cycle, and
-        unfinished overdue items turn <strong className="text-[#FF3B3B]">red</strong>.
-      </>
-    ),
+    badge: '04 · TASKS',
+    title: 'Complete Tasks',
+    actions: [
+      { label: '○ Circle', desc: 'Done → Archive (chores repeat)' },
+      { label: 'Red Text', desc: 'Marks overdue tasks', tone: 'crimson' },
+      { label: '+ Task', desc: 'Quick-add a task' },
+    ],
   },
   {
     id: 'goals',
     view: 'goals',
     selector: '[data-tour="goals-tour"]',
-    badge: 'STEP 05 · MILESTONES',
-    title: 'Goals & Skills Move by Steps',
-    uiRef: 'Highlighted: GOALS / SKILLS Page (+ Step & Checklists)',
-    body: (
-      <>
-        Notice the glass nav slid to <strong className="text-[#DBEAE5]">Goals</strong>! Add steps inside any Goal or{' '}
-        <strong className="text-[#DBEAE5]">Skills</strong> card using <strong className="text-[#DBEAE5]">+ Step</strong>,
-        then tick steps off to move its dot bar and ring forward.
-      </>
-    ),
+    badge: '05 · GOALS & SKILLS',
+    title: 'Track by Steps',
+    actions: [
+      { label: '+ Step', desc: 'Add a milestone or skill step', tone: 'teal' },
+      { label: 'Step Row', desc: 'Tick steps to raise % progress' },
+    ],
   },
   {
     id: 'to_buy',
     view: 'to_buy',
     selector: '[data-tour="tobuy-tour"]',
-    badge: 'STEP 06 · SAVINGS',
-    title: 'To-buy Wishlist & Bought',
-    uiRef: 'Highlighted: TO-BUY Page (+500 / Set / Bought)',
-    body: (
-      <>
-        Track savings toward things you want using <strong className="text-[#DBEAE5]">+₹500</strong> or open any item to{' '}
-        <strong className="text-[#DBEAE5]">Set</strong> an exact saved amount. Tap{' '}
-        <strong className="text-[#DBEAE5]">Bought</strong> when purchased to archive it.
-      </>
-    ),
+    badge: '06 · TO-BUY',
+    title: 'Wishlist & Savings',
+    actions: [
+      { label: '+500 / Set', desc: 'Log how much you saved' },
+      { label: 'Bought', desc: 'Archives purchased items', tone: 'teal' },
+    ],
   },
   {
     id: 'journal',
     view: 'journal',
     selector: '[data-tour="journal-tour"]',
-    badge: 'STEP 07 · REFLECTION',
-    title: 'Autosaved Daily Journal & Archive',
-    uiRef: 'Highlighted: JOURNAL Page (Mood 1–5 & FINISHED ON TODAY)',
-    body: (
-      <>
-        Pick Mood <strong className="text-[#DBEAE5]">1–5</strong> and write your day — notes autosave continuously, and{' '}
-        <strong className="text-[#DBEAE5]">FINISHED ON TODAY</strong> lists everything you completed. Archived items stay
-        restorable in <strong className="text-[#DBEAE5]">Archive</strong>.
-      </>
-    ),
+    badge: '07 · JOURNAL & ARCHIVE',
+    title: 'Daily Log & Restore',
+    actions: [
+      { label: 'Mood 1–5', desc: 'Save today’s mood score' },
+      { label: 'Note Box', desc: 'Autosaves + lists finished items', tone: 'teal' },
+      { label: 'Archive Tab', desc: 'Restore finished items anytime' },
+    ],
   },
   {
     id: 'sync',
     view: 'home',
     selector: '[data-tour="sync-btn"]',
-    badge: 'STEP 08 · SYNC & GUIDE',
-    title: 'Cross-Device Sync & Replay Anytime',
-    uiRef: 'Highlighted: Cloud Sync Button & ? Guide Button',
-    body: (
-      <>
-        Your workspace works offline and syncs automatically to your private{' '}
-        <strong className="text-[#DBEAE5]">Email OTP</strong> account across Laptop, iPad, and Phone. Tap the{' '}
-        <strong className="text-[#DBEAE5]">Cloud icon</strong> for groups &amp; backups, or{' '}
-        <strong className="text-[#DBEAE5]">?</strong> anytime to replay this tour.
-      </>
-    ),
+    badge: '08 · SYNC & GUIDE',
+    title: 'Sync & Backup',
+    actions: [
+      { label: 'Cloud Button', desc: 'Custom groups, JSON export & sign out', tone: 'teal' },
+      { label: '? Button', desc: 'Replay this guide anytime' },
+    ],
   },
 ];
 
@@ -406,14 +379,29 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ open, onNavigateView, on
           </button>
         </div>
 
-        <div key={step.id} className="anim-view-in space-y-2">
-          <h3 className="font-doto text-lg text-[#DBEAE5] m-0">{step.title}</h3>
-          <div className="text-[11px] text-[#5EA3B5] font-semibold bg-[#010101]/55 border border-[#5EA3B5]/30 rounded-lg px-2.5 py-1.5">
-            {step.uiRef}
-          </div>
-          <p className="text-xs sm:text-sm leading-relaxed text-[#8FA8AD] m-0">
-            {step.body}
-          </p>
+        <div key={step.id} className="anim-view-in space-y-2.5">
+          <h3 className="font-doto text-base sm:text-lg text-[#DBEAE5] m-0">{step.title}</h3>
+          <ul className="space-y-1.5 m-0 p-0 list-none">
+            {step.actions.map((row) => (
+              <li
+                key={row.label}
+                className="flex items-center gap-2.5 text-xs bg-[#010101]/45 border border-[#8FA8AD]/15 rounded-xl px-2.5 py-2"
+              >
+                <span
+                  className={`shrink-0 px-2 py-0.5 rounded-full font-doto text-[10px] border ${
+                    row.tone === 'crimson'
+                      ? 'border-[#FF3B3B]/50 text-[#FF6B63] bg-[#FF3B3B]/10'
+                      : row.tone === 'teal'
+                        ? 'border-[#5EA3B5]/50 text-[#DBEAE5] bg-[#3D616D]/35'
+                        : 'border-[#8FA8AD]/35 text-[#DBEAE5] bg-[#162329]/70'
+                  }`}
+                >
+                  {row.label}
+                </span>
+                <span className="text-[#8FA8AD] leading-snug">{row.desc}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
         {/* Clickable step dots */}

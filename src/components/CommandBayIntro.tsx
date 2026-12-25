@@ -18,15 +18,12 @@ interface LayoutMetrics {
   h: number;
   titleSize: number;
   baySize: number;
-  eyebrowSize: number;
   dotY: number;
   dotRadius: number;
-  eyebrowY: number;
   commandY: number;
   bayY: number;
   ringsY: number;
   ringRad: number;
-  ringGap: number;
 }
 
 const TOTAL_DURATION = 5.0; // seconds before handoff
@@ -156,25 +153,21 @@ export const CommandBayIntro: React.FC<CommandBayIntroProps> = ({ onComplete }) 
           titleSize = titleSize * ((availW * 0.94) / measuredW);
         }
 
-        let ringRad = Math.max(15, Math.min(availW / 12.2, availH / 8.8, 42));
+        let ringRad = Math.max(22, Math.min(availW / 8.5, availH / 7, 46));
         let baySize = titleSize * 0.86;
-        let eyebrowSize = Math.max(10, Math.min(titleSize * 0.22, 18));
         let dotRadius = Math.max(3, Math.min(titleSize * 0.055, 5));
 
-        let g1 = Math.max(8, titleSize * 0.16);
-        let g2 = Math.max(9, titleSize * 0.22);
-        let g3 = Math.max(4, titleSize * 0.08);
-        let g4 = Math.max(12, titleSize * 0.28);
+        let g1 = Math.max(10, titleSize * 0.22);
+        let g2 = Math.max(4, titleSize * 0.08);
+        let g3 = Math.max(16, titleSize * 0.34);
 
         const computeBlockH = () =>
           dotRadius * 2 +
           g1 +
-          eyebrowSize +
-          g2 +
           titleSize * 0.78 +
-          g3 +
+          g2 +
           baySize * 0.78 +
-          g4 +
+          g3 +
           ringRad * 2;
 
         const rawH = computeBlockH();
@@ -182,38 +175,32 @@ export const CommandBayIntro: React.FC<CommandBayIntroProps> = ({ onComplete }) 
           const scale = availH / rawH;
           titleSize *= scale;
           baySize *= scale;
-          eyebrowSize = Math.max(9, eyebrowSize * scale);
           dotRadius = Math.max(2.5, dotRadius * scale);
-          ringRad = Math.max(13, ringRad * scale);
+          ringRad = Math.max(18, ringRad * scale);
           g1 *= scale;
           g2 *= scale;
           g3 *= scale;
-          g4 *= scale;
         }
 
         const blockH = computeBlockH();
         const centerRegionTop = safe.top + Math.max(12, (h - safe.top - safe.bottom - blockH) / 2);
 
         const dotY = centerRegionTop + dotRadius;
-        const eyebrowY = dotY + dotRadius + g1 + eyebrowSize * 0.5;
-        const commandY = eyebrowY + eyebrowSize * 0.5 + g2 + titleSize * 0.39;
-        const bayY = commandY + titleSize * 0.39 + g3 + baySize * 0.39;
-        const ringsY = bayY + baySize * 0.39 + g4 + ringRad;
+        const commandY = dotY + dotRadius + g1 + titleSize * 0.39;
+        const bayY = commandY + titleSize * 0.39 + g2 + baySize * 0.39;
+        const ringsY = bayY + baySize * 0.39 + g3 + ringRad;
 
         metrics = {
           w,
           h,
           titleSize,
           baySize,
-          eyebrowSize,
           dotY,
           dotRadius,
-          eyebrowY,
           commandY,
           bayY,
           ringsY,
           ringRad,
-          ringGap: ringRad * 2.55,
         };
 
         // Sample COMMAND into dot-matrix particles
@@ -295,64 +282,79 @@ export const CommandBayIntro: React.FC<CommandBayIntroProps> = ({ onComplete }) 
         ctx.fill();
       }
 
-      // Small red dot + "WELCOME TO"
-      const eyebrowAlpha = fadeOut * easeOutCubic((t - 1.2) / 0.7);
-      ctx.globalAlpha = eyebrowAlpha;
+      // Small red accent dot above COMMAND
+      ctx.globalAlpha = fadeOut * easeOutCubic((t - 1.1) / 0.7);
       ctx.fillStyle = '#ff3b3b';
       ctx.beginPath();
       ctx.arc(m.w / 2, m.dotY, m.dotRadius, 0, Math.PI * 2);
       ctx.fill();
 
+      // Italic "Bay"
       ctx.fillStyle = '#f4f4f4';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = getTitleFont(m.eyebrowSize);
-      ctx.fillText('WELCOME TO', m.w / 2, m.eyebrowY);
-
-      // Italic "Bay"
-      ctx.globalAlpha = fadeOut * easeOutCubic((t - 1.65) / 0.8);
+      ctx.globalAlpha = fadeOut * easeOutCubic((t - 1.5) / 0.8);
       ctx.font = getBayFont(m.baySize);
       ctx.fillText('Bay', m.w / 2, m.bayY);
 
-      // Four dashboard telemetry rings (blue, yellow, white, white)
-      const rings: [string, number][] = [
-        ['#3d7bff', 0.65],
-        ['#ffd23f', 0.45],
-        ['#f4f4f4', 0.4],
-        ['#f4f4f4', 0.3],
-      ];
-      for (let i = 0; i < rings.length; i++) {
-        const [col, pct] = rings[i];
-        const k = easeOutCubic((t - 2.15 - i * 0.16) / 1.15);
-        const cx = m.w / 2 + (i - 1.5) * m.ringGap;
-        const cy = m.ringsY;
+      // Single pie chart filling 0% -> 100%, shifting from grey to yellow
+      const k = easeOutCubic((t - 1.95) / 1.95);
+      const cx = m.w / 2;
+      const cy = m.ringsY;
+      const pieOuter = m.ringRad;
+      const pieInner = m.ringRad * 0.52;
+      const midR = (pieOuter + pieInner) / 2;
+      const bandWidth = pieOuter - pieInner;
 
-        ctx.globalAlpha = fadeOut * clamp01(k * 3);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
-        ctx.lineWidth = 1;
+      // Interpolate RGB from mist grey (143, 152, 158) -> vivid yellow (255, 210, 63)
+      const rCol = Math.round(143 + (255 - 143) * k);
+      const gCol = Math.round(152 + (210 - 152) * k);
+      const bCol = Math.round(158 + (63 - 158) * k);
+      const fillCol = `rgb(${rCol}, ${gCol}, ${bCol})`;
+
+      // Neutral grey base ring
+      const baseAlpha = fadeOut * clamp01((t - 1.8) / 0.45);
+      ctx.globalAlpha = baseAlpha * 0.28;
+      ctx.strokeStyle = '#8fa8ad';
+      ctx.lineWidth = bandWidth;
+      ctx.beginPath();
+      ctx.arc(cx, cy, midR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Crisp inner & outer chrome borders
+      ctx.globalAlpha = baseAlpha * 0.42;
+      ctx.strokeStyle = 'rgba(219, 234, 229, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, pieOuter, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, pieInner, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (k > 0.005) {
+        const endAngle = -Math.PI / 2 + Math.PI * 2 * k;
+        // Soft outer glow pass intensifying toward yellow
+        ctx.globalAlpha = fadeOut * (0.14 + 0.22 * k);
+        ctx.strokeStyle = fillCol;
+        ctx.lineWidth = bandWidth * 1.4;
         ctx.beginPath();
-        ctx.arc(cx, cy, m.ringRad, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cx, cy, m.ringRad * 0.6, 0, Math.PI * 2);
+        ctx.arc(cx, cy, midR, -Math.PI / 2, endAngle);
         ctx.stroke();
 
-        const endAngle = -Math.PI / 2 + Math.PI * 2 * pct * k;
-        // Soft wide glow pass (cheaper and smoother than shadowBlur on mobile)
-        ctx.globalAlpha = fadeOut * 0.25 * clamp01(k * 2);
-        ctx.strokeStyle = col;
-        ctx.lineWidth = m.ringRad * 0.56;
+        // Active filled pie sweep
+        ctx.globalAlpha = fadeOut * 0.96;
+        ctx.lineWidth = bandWidth;
         ctx.beginPath();
-        ctx.arc(cx, cy, m.ringRad * 0.8, -Math.PI / 2, endAngle);
-        ctx.stroke();
-
-        // Crisp core arc
-        ctx.globalAlpha = fadeOut * clamp01(k * 3);
-        ctx.lineWidth = m.ringRad * 0.38;
-        ctx.beginPath();
-        ctx.arc(cx, cy, m.ringRad * 0.8, -Math.PI / 2, endAngle);
+        ctx.arc(cx, cy, midR, -Math.PI / 2, endAngle);
         ctx.stroke();
       }
+
+      // Live 0% -> 100% readout inside the ring
+      ctx.globalAlpha = baseAlpha;
+      ctx.fillStyle = fillCol;
+      ctx.font = getTitleFont(Math.max(11, Math.round(pieInner * 0.72)));
+      ctx.fillText(`${Math.round(k * 100)}%`, cx, cy + 1);
 
       ctx.restore();
       ctx.globalAlpha = 1;
