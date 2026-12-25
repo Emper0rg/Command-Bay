@@ -589,45 +589,50 @@ export function App() {
       {/* Phone "More" Drawer */}
       {moreMenuOpen && (
         <div
-          className="md:hidden fixed inset-0 z-20 bg-black/60"
+          className="md:hidden fixed inset-0 z-20 bg-black/60 backdrop-blur-[2px]"
           onClick={() => setMoreMenuOpen(false)}
         >
           <div
-            className="glass-card fixed bottom-16 right-3 left-3 p-4 grid grid-cols-2 gap-2"
+            className="fixed inset-x-3 z-30"
+            style={{ bottom: 'calc(68px + env(safe-area-inset-bottom, 0px))' }}
             onClick={(e) => e.stopPropagation()}
           >
-            {(
-              [
-                ['tasks', 'Tasks'],
-                ['goals', 'Goals'],
-                ['to_buy', 'To-buy'],
-                ['skills', 'Skills'],
-              ] as const
-            ).map(([id, label]) => (
+            <div className="glass-card anim-modal p-4 space-y-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                {(
+                  [
+                    ['tasks', 'Tasks'],
+                    ['goals', 'Goals'],
+                    ['to_buy', 'To-buy'],
+                    ['skills', 'Skills'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setView(id);
+                      setMoreMenuOpen(false);
+                    }}
+                    className={`w-full min-h-[42px] px-3 rounded-full text-xs font-bold flex items-center justify-center cursor-pointer ${
+                      view === id ? 'chrome-pill-active' : 'chrome-pill-idle'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
               <button
-                key={id}
                 type="button"
                 onClick={() => {
-                  setView(id);
                   setMoreMenuOpen(false);
+                  setAuthOpen(true);
                 }}
-                className={`py-2.5 px-3 rounded-full text-xs font-bold cursor-pointer ${
-                  view === id ? 'chrome-pill-active' : 'chrome-pill-idle'
-                }`}
+                className="w-full min-h-[42px] px-3 rounded-full text-xs font-bold chrome-surface-btn flex items-center justify-center cursor-pointer"
               >
-                {label}
+                Sync, Email OTP &amp; Backup
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                setMoreMenuOpen(false);
-                setAuthOpen(true);
-              }}
-              className="col-span-2 py-2.5 px-3 rounded-full text-xs font-bold chrome-surface-btn cursor-pointer"
-            >
-              Sync, OTP Sign-in &amp; Backup
-            </button>
+            </div>
           </div>
         </div>
       )}
