@@ -17,6 +17,7 @@ import { CommandBayIntro } from './components/CommandBayIntro';
 import { GuidedTour } from './components/GuidedTour';
 import { ItemDetailModal } from './components/ItemDetailModal';
 import { LoginPage } from './components/LoginPage';
+import { NotificationGuideBanner } from './components/NotificationGuideCard';
 import {
   ArchiveView,
   HomeView,
@@ -27,7 +28,8 @@ import {
 } from './components/SectionViews';
 import { SlidingGlassNav } from './components/SlidingGlassNav';
 import { formatHeaderDate } from './data/seed';
-import { getActivePushSubscription } from './lib/pushClient';
+import { loadNotifPromptDismissed, saveNotifPromptDismissed } from './lib/idbStore';
+import { getActivePushSubscription, vapidPublicKey } from './lib/pushClient';
 import { isSupabaseConfigured, supabase } from './lib/supabaseClient';
 import { useTrackerStore } from './state/useTrackerStore';
 import type { ItemKind, NavView, TrackerItem } from './types/tracker';
@@ -79,6 +81,7 @@ export function App() {
     return param && valid.includes(param) ? param : 'home';
   });
   const [pushActive, setPushActive] = useState(false);
+  const [notifBannerDismissed, setNotifBannerDismissed] = useState(true);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.search.includes('view=')) {
@@ -89,11 +92,18 @@ export function App() {
   useEffect(() => {
     if (!user) {
       setPushActive(false);
+      setNotifBannerDismissed(true);
       return;
     }
     let cancelled = false;
-    getActivePushSubscription().then((sub) => {
-      if (!cancelled) setPushActive(Boolean(sub));
+    Promise.all([
+      getActivePushSubscription(),
+      loadNotifPromptDismissed(user.id),
+    ]).then(([sub, dismissed]) => {
+      if (!cancelled) {
+        setPushActive(Boolean(sub));
+        setNotifBannerDismissed(dismissed);
+      }
     });
     return () => {
       cancelled = true;
@@ -326,6 +336,7 @@ export function App() {
             </button>
             <button
               type="button"
+              data-tour="bell-btn"
               onClick={() => setAuthOpen(true)}
               className="chrome-pill-idle p-2 rounded-full cursor-pointer relative"
               title={pushActive ? 'Task reminders active' : 'Enable task reminders'}
@@ -380,6 +391,7 @@ export function App() {
             </button>
             <button
               type="button"
+              data-tour="bell-btn"
               onClick={() => setAuthOpen(true)}
               className="chrome-pill-idle p-2 rounded-full cursor-pointer relative"
               title={pushActive ? 'Task reminders active' : 'Enable task reminders'}
@@ -414,6 +426,7 @@ export function App() {
           <div className="flex md:hidden items-center gap-1.5">
             <button
               type="button"
+              data-tour="bell-btn"
               onClick={() => setAuthOpen(true)}
               className="chrome-pill-idle p-2 rounded-full cursor-pointer relative"
               title={pushActive ? 'Task reminders active' : 'Enable task reminders'}
@@ -465,6 +478,23 @@ export function App() {
             )}
           </div>
         )}
+
+        {/* DEDICATED PER-DEVICE NOTIFICATION SETUP GUIDE */}
+        {loaded &&
+          user &&
+          !tourOpen &&
+          !pushActive &&
+          !notifBannerDismissed &&
+          Boolean(vapidPublicKey) && (
+            <NotificationGuideBanner
+              userId={user.id}
+              onEnabled={() => setPushActive(true)}
+              onDismiss={() => {
+                setNotifBannerDismissed(true);
+                void saveNotifPromptDismissed(user.id);
+              }}
+            />
+          )}
 
         {/* MAIN VIEW */}
         <main key={view} className="flex-1 anim-view-in">

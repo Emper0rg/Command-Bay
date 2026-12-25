@@ -20,6 +20,7 @@ import {
   isPushSupported,
   vapidPublicKey,
 } from '../lib/pushClient';
+import { NotificationStepsList } from './NotificationGuideCard';
 import { signOutUser } from '../lib/supabaseClient';
 import type { SyncState, UserSubgroup } from '../types/tracker';
 import { ChromeEmblem } from './ChromeAssets';
@@ -242,6 +243,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 )}
               </button>
             </div>
+            <NotificationStepsList />
             {pushStatusMsg && <p className="text-xs text-[#5EA3B5] m-0">{pushStatusMsg}</p>}
           </div>
         )}

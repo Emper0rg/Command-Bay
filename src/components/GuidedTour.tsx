@@ -102,10 +102,22 @@ export const COMMAND_BAY_TOUR_STEPS: TourStep[] = [
     ],
   },
   {
+    id: 'notifications',
+    view: 'home',
+    selector: '[data-tour="bell-btn"]',
+    badge: '08 · NOTIFICATIONS',
+    title: 'Enable Task Alerts',
+    actions: [
+      { label: 'Bell Icon', desc: 'Tap here to open Task Reminders', tone: 'teal' },
+      { label: 'Enable alerts', desc: 'Click Allow when your browser prompts' },
+      { label: 'iPhone / iPad', desc: 'Share → Add to Home Screen first' },
+    ],
+  },
+  {
     id: 'sync',
     view: 'home',
     selector: '[data-tour="sync-btn"]',
-    badge: '08 · SYNC & GUIDE',
+    badge: '09 · SYNC & GUIDE',
     title: 'Sync & Backup',
     actions: [
       { label: 'Cloud Button', desc: 'Custom groups, JSON export & sign out', tone: 'teal' },

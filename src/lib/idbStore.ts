@@ -10,7 +10,7 @@ interface PendingMutation {
 interface TrackerDB extends DBSchema {
   kv: {
     key: string;
-    value: TrackerStoreData;
+    value: TrackerStoreData | boolean;
   };
   outbox: {
     key: string;
@@ -47,9 +47,28 @@ export async function loadStoreLocal(userId: string | null): Promise<TrackerStor
   try {
     const db = await getDb();
     const data = await db.get('kv', getStorageKey(userId));
-    return data ?? null;
+    return data && typeof data === 'object' ? data : null;
   } catch {
     return null;
+  }
+}
+
+export async function loadNotifPromptDismissed(userId: string): Promise<boolean> {
+  try {
+    const db = await getDb();
+    const val = await db.get('kv', `notif_dismiss:${userId}`);
+    return val === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function saveNotifPromptDismissed(userId: string): Promise<void> {
+  try {
+    const db = await getDb();
+    await db.put('kv', true, `notif_dismiss:${userId}`);
+  } catch {
+    // Ignore storage quota / private mode errors
   }
 }
 
