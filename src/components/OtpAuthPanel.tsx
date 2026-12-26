@@ -110,7 +110,7 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="flex-1 rounded-xl bg-[#010101]/70 border border-[#8FA8AD]/30 px-3.5 py-2.5 text-base text-[#DBEAE5] placeholder:text-[#8FA8AD]/50"
+              className="flex-1 min-w-0 w-full rounded-xl bg-[#010101]/70 border border-[#8FA8AD]/30 px-3.5 py-2.5 text-base text-[#DBEAE5] placeholder:text-[#8FA8AD]/50"
             />
             <button
               type="submit"
@@ -129,7 +129,7 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
           )}
         </form>
       ) : (
-        <form onSubmit={handleVerifyOtp} className="flex flex-col sm:flex-row gap-2">
+        <form onSubmit={handleVerifyOtp} className="space-y-2.5">
           <input
             required
             autoFocus
@@ -137,25 +137,27 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
             value={otpCode}
             onChange={(e) => setOtpCode(e.target.value)}
             placeholder="Enter verification code"
-            className="flex-1 rounded-xl bg-[#010101]/70 border border-[#8FA8AD]/30 px-3.5 py-2.5 text-base text-[#DBEAE5] tracking-widest"
+            className="w-full min-w-0 rounded-xl bg-[#010101]/70 border border-[#8FA8AD]/30 px-3.5 py-2.5 text-base text-[#DBEAE5] tracking-widest placeholder:tracking-normal placeholder:text-[#8FA8AD]/50"
           />
-          <button
-            type="submit"
-            disabled={busy}
-            className="chrome-pill-active px-4 py-2.5 min-h-[44px] whitespace-nowrap shrink-0 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
-          >
-            {busy ? 'Verifying...' : 'Verify & Sign In'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setOtpSent(false);
-              setError(null);
-            }}
-            className="chrome-pill-idle px-3 py-2.5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
-          >
-            Back
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="submit"
+              disabled={busy}
+              className="flex-1 chrome-pill-active px-4 py-2.5 min-h-[44px] whitespace-nowrap rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              {busy ? 'Verifying...' : 'Verify & Sign In'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOtpSent(false);
+                setError(null);
+              }}
+              className="chrome-pill-idle px-4 py-2.5 min-h-[44px] whitespace-nowrap shrink-0 rounded-xl text-xs font-bold cursor-pointer"
+            >
+              Back
+            </button>
+          </div>
         </form>
       )}
 
