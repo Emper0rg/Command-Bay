@@ -22,13 +22,25 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
     })
   : null;
 
-export async function sendEmailOtp(email: string, captchaToken?: string | null) {
+export async function sendEmailOtp(
+  email: string,
+  captchaToken?: string | null,
+  ageConfirmed = false,
+) {
   if (!supabase) throw new Error('Cloud sync is not configured yet.');
   const { error } = await supabase.auth.signInWithOtp({
     email: email.trim(),
     options: {
       shouldCreateUser: true,
       emailRedirectTo: window.location.origin,
+      ...(ageConfirmed
+        ? {
+            data: {
+              age_confirmed_13_plus: true,
+              privacy_accepted_at: new Date().toISOString(),
+            },
+          }
+        : {}),
       ...(captchaToken ? { captchaToken } : {}),
     },
   });

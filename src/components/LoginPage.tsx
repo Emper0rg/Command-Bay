@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { ChromeEmblem } from './ChromeAssets';
 import { OtpAuthPanel } from './OtpAuthPanel';
+import { PrivacyModal } from './PrivacyModal';
 
 export const LoginPage: React.FC = () => {
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+
   return (
     <div
       className="norvex-canvas flex flex-col justify-center items-center overflow-y-auto"
@@ -41,9 +44,22 @@ export const LoginPage: React.FC = () => {
               Private RLS Sync
             </span>
           </div>
-          <OtpAuthPanel autoFocusContact />
+          <OtpAuthPanel autoFocusContact onOpenPrivacy={() => setPrivacyOpen(true)} />
+        </div>
+
+        <div className="flex items-center justify-between text-[11px] text-[#8FA8AD] px-1">
+          <span>Minimum age: 13+</span>
+          <button
+            type="button"
+            onClick={() => setPrivacyOpen(true)}
+            className="text-[#5EA3B5] hover:text-[#DBEAE5] underline underline-offset-2 cursor-pointer"
+          >
+            Privacy Policy
+          </button>
         </div>
       </div>
+
+      <PrivacyModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </div>
   );
 };

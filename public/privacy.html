@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#010101" />
+    <title>Privacy Policy · COMMAND Bay</title>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <style>
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        padding: 28px 16px 48px;
+        background:
+          radial-gradient(62% 48% at 86% 6%, rgba(61, 97, 109, 0.28) 0%, transparent 74%),
+          #010101;
+        color: #dbeae5;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        line-height: 1.6;
+      }
+      .wrap {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 28px;
+        border-radius: 22px;
+        background: rgba(22, 35, 41, 0.62);
+        border: 1px solid rgba(143, 168, 173, 0.25);
+        box-shadow: 0 14px 42px rgba(0, 0, 0, 0.55);
+      }
+      h1 {
+        font-family: Doto, monospace;
+        font-weight: 900;
+        font-size: 26px;
+        margin: 0 0 6px;
+      }
+      h2 {
+        font-family: Doto, monospace;
+        font-weight: 900;
+        font-size: 14px;
+        color: #dbeae5;
+        margin: 22px 0 8px;
+        letter-spacing: 0.04em;
+      }
+      p, li {
+        color: #8fa8ad;
+        font-size: 14px;
+      }
+      ul {
+        padding-left: 18px;
+        margin: 8px 0;
+      }
+      .meta {
+        font-size: 12px;
+        color: #5ea3b5;
+        margin-bottom: 18px;
+      }
+      .btn {
+        display: inline-block;
+        margin-top: 22px;
+        padding: 10px 20px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #dbeae5 0%, #9eb6bc 48%, #dbeae5 100%);
+        color: #010101;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>PRIVACY POLICY</h1>
+      <div class="meta">COMMAND Bay · Effective December 26, 2026</div>
+
+      <p>
+        COMMAND Bay is a personal tracker and journal built to keep every signed-in account
+        isolated and private. This notice explains what data is processed and how it is protected.
+      </p>
+
+      <h2>1. INFORMATION YOU PROVIDE</h2>
+      <ul>
+        <li><strong style="color:#dbeae5">Email address:</strong> Used strictly for Email OTP authentication via Supabase Auth so you can access your workspace across devices.</li>
+        <li><strong style="color:#dbeae5">Workspace items &amp; journal entries:</strong> Tasks, goals, wishlist savings, skills, categories, and journal notes you add are stored under your user ID (<code>auth.uid()</code>) in PostgreSQL with Row Level Security (RLS) enabled and cached locally in your browser's IndexedDB for offline access.</li>
+        <li><strong style="color:#dbeae5">Push notification subscription (opt-in only):</strong> If you enable alerts, your browser push endpoint and encryption keys are stored under your account solely to dispatch due-task reminders.</li>
+      </ul>
+
+      <h2>2. AGE LIMIT (13+)</h2>
+      <p>
+        COMMAND Bay is intended for users aged <strong style="color:#dbeae5">13 and older</strong>
+        (or the minimum digital-consent age in your jurisdiction). By confirming the 13+ check before
+        requesting a sign-in code, you confirm you meet this minimum age requirement.
+      </p>
+
+      <h2>3. NO TRACKING, ADS, OR DATA SALES</h2>
+      <p>
+        COMMAND Bay includes zero third-party ad networks, analytics trackers, or cross-site tracking
+        cookies. Your personal tasks and journal entries are never sold, shared with other users, or
+        used to train external models.
+      </p>
+
+      <h2>4. SERVICE PROVIDERS USED TO RUN THE APP</h2>
+      <ul>
+        <li><strong style="color:#dbeae5">Supabase:</strong> Email OTP authentication and RLS-protected PostgreSQL storage.</li>
+        <li><strong style="color:#dbeae5">Cloudflare:</strong> Edge hosting, Turnstile bot protection on login, and the scheduled task-reminder Worker.</li>
+        <li><strong style="color:#dbeae5">Browser Push Services (Google/Apple/Mozilla):</strong> Used only when you explicitly opt in to task reminders on a device.</li>
+      </ul>
+
+      <h2>5. YOUR DATA CONTROLS</h2>
+      <ul>
+        <li>Use <strong style="color:#dbeae5">Export JSON</strong> inside Sync &amp; Workspace to download a full copy of your workspace anytime.</li>
+        <li>Use <strong style="color:#dbeae5">Turn off</strong> in Task Reminders to delete that device's push subscription immediately.</li>
+        <li>Use <strong style="color:#dbeae5">Clear All</strong> in Sync &amp; Workspace to wipe your workspace items and journal from both device and cloud storage.</li>
+        <li>Use <strong style="color:#dbeae5">Sign out</strong> to clear all cached local IndexedDB data and unsubscribe the current browser's push alerts.</li>
+      </ul>
+
+      <a class="btn" href="/">Back to COMMAND Bay</a>
+    </main>
+  </body>
+</html>

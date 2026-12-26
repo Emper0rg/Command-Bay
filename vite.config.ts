@@ -12,7 +12,7 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.ts',
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'robots.txt', '404.html', 'fonts/*.woff2', 'fonts/fonts.css'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'robots.txt', '404.html', 'privacy.html', 'fonts/*.woff2', 'fonts/fonts.css'],
       manifest: {
         name: 'COMMAND Bay — Personal Tracker & Journal',
         short_name: 'COMMAND Bay',

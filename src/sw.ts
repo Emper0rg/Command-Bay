@@ -54,7 +54,7 @@ cleanupOutdatedCaches();
 
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL('index.html'), {
-    denylist: [/^\/robots\.txt$/, /^\/404\.html$/],
+    denylist: [/^\/robots\.txt$/, /^\/404\.html$/, /^\/privacy\.html$/],
   }),
 );
 

@@ -21,6 +21,7 @@ import {
   vapidPublicKey,
 } from '../lib/pushClient';
 import { NotificationStepsList } from './NotificationGuideCard';
+import { PrivacyModal } from './PrivacyModal';
 import { signOutUser } from '../lib/supabaseClient';
 import type { SyncState, UserSubgroup } from '../types/tracker';
 import { ChromeEmblem } from './ChromeAssets';
@@ -70,6 +71,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [pushActive, setPushActive] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushStatusMsg, setPushStatusMsg] = useState<string | null>(null);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   useEffect(() => {
     if (!open || !user) return;
@@ -332,6 +334,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             )}
             <button
               type="button"
+              onClick={() => setPrivacyOpen(true)}
+              className="chrome-pill-idle px-3.5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-[#5EA3B5]" />
+              Privacy
+            </button>
+            <button
+              type="button"
               onClick={onExportJson}
               className="chrome-surface-btn px-3.5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
@@ -391,6 +401,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {message && <p className="text-xs text-[#DBEAE5] mt-3">{message}</p>}
         {error && <p className="text-xs text-[#FF3B3B] mt-3">{error}</p>}
       </div>
+
+      <PrivacyModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </div>
   );
 };

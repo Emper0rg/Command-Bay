@@ -12,15 +12,18 @@ import { TurnstileWidget } from './TurnstileWidget';
 interface OtpAuthPanelProps {
   autoFocusContact?: boolean;
   onSuccess?: () => void;
+  onOpenPrivacy?: () => void;
 }
 
 export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
   autoFocusContact = false,
   onSuccess,
+  onOpenPrivacy,
 }) => {
   const [email, setEmail] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaReset, setCaptchaReset] = useState(0);
@@ -46,13 +49,17 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
     setError(null);
     setMessage(null);
     if (!email.trim() || cooldown > 0) return;
+    if (!ageConfirmed) {
+      setError('Please confirm you are 13+ and accept the Privacy Policy.');
+      return;
+    }
     if (turnstileSiteKey && !captchaToken) {
       setError('Please complete the verification check first.');
       return;
     }
     setBusy(true);
     try {
-      await sendEmailOtp(email, captchaToken);
+      await sendEmailOtp(email, captchaToken, ageConfirmed);
       setOtpSent(true);
       setCooldown(60);
       setCaptchaReset((n) => n + 1);
@@ -114,12 +121,54 @@ export const OtpAuthPanel: React.FC<OtpAuthPanelProps> = ({
             />
             <button
               type="submit"
-              disabled={busy || cooldown > 0 || (Boolean(turnstileSiteKey) && !captchaToken)}
+              disabled={
+                busy ||
+                cooldown > 0 ||
+                !ageConfirmed ||
+                (Boolean(turnstileSiteKey) && !captchaToken)
+              }
               className="chrome-surface-btn px-4 py-2.5 min-h-[44px] whitespace-nowrap shrink-0 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               {busy ? 'Sending...' : cooldown > 0 ? `Wait ${cooldown}s` : 'Send OTP'}
             </button>
           </div>
+          <label className="flex items-start gap-2 pt-1 text-xs text-[#8FA8AD] cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={ageConfirmed}
+              onChange={(e) => {
+                setAgeConfirmed(e.target.checked);
+                if (error?.includes('13+')) setError(null);
+              }}
+              className="mt-0.5 w-4 h-4 shrink-0 rounded border-[#8FA8AD]/50 accent-[#5EA3B5] cursor-pointer"
+            />
+            <span>
+              I confirm I am at least <strong className="text-[#DBEAE5]">13 years old</strong> and
+              accept the{' '}
+              {onOpenPrivacy ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenPrivacy();
+                  }}
+                  className="text-[#5EA3B5] underline underline-offset-2 hover:text-[#DBEAE5] cursor-pointer"
+                >
+                  Privacy Policy
+                </button>
+              ) : (
+                <a
+                  href="/privacy.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#5EA3B5] underline underline-offset-2 hover:text-[#DBEAE5]"
+                >
+                  Privacy Policy
+                </a>
+              )}
+              .
+            </span>
+          </label>
           {turnstileSiteKey && (
             <TurnstileWidget
               siteKey={turnstileSiteKey}
