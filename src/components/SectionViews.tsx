@@ -90,6 +90,39 @@ const TaskRow: React.FC<{
   );
 };
 
+export const DashboardSkeleton: React.FC = () => (
+  <div className="flex flex-col gap-3.5" aria-busy="true" aria-label="Loading workspace">
+    <div className="flex flex-col xl:flex-row gap-3.5">
+      <div className="glass-card px-4 py-4 flex-1 flex items-center justify-around gap-2 min-h-[148px]">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex flex-col items-center gap-2">
+            <div className="w-[72px] h-[72px] sm:w-[112px] sm:h-[112px] rounded-full border border-[#8FA8AD]/20 skeleton-bar" />
+            <div className="w-12 h-2.5 skeleton-bar" />
+          </div>
+        ))}
+      </div>
+      <div className="glass-card px-5 py-4 flex flex-col justify-center gap-3 xl:min-w-[260px] min-h-[148px]">
+        <div className="w-24 h-4 skeleton-bar" />
+        <div className="flex justify-center gap-3.5">
+          {[0, 1, 2, 3, 4, 5, 6].map((d) => (
+            <div key={d} className="w-2.5 h-24 skeleton-bar" />
+          ))}
+        </div>
+      </div>
+    </div>
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+      {[0, 1, 2].map((c) => (
+        <div key={c} className="glass-card p-5 space-y-3 min-h-[260px]">
+          <div className="w-28 h-5 skeleton-bar" />
+          <div className="w-full h-3 skeleton-bar" />
+          <div className="w-5/6 h-3 skeleton-bar" />
+          <div className="w-4/6 h-3 skeleton-bar" />
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 export const HomeView: React.FC<HomeViewProps> = ({
   items,
   subgroups,
@@ -222,7 +255,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             >
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="text-[#DBEAE5] group-hover:underline truncate">{g.title}</span>
-                <span className="font-doto text-sm text-[#DBEAE5] shrink-0">{pct}%</span>
+                <span className="font-doto text-sm text-[#DBEAE5] shrink-0 tabular-nums">{pct}%</span>
               </div>
               <div className="dot-track w-full">
                 <div className="dot-fill-synapse transition-all" style={{ width: `${pct}%` }} />
@@ -260,7 +293,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             >
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="text-[#DBEAE5] group-hover:underline truncate">{s.title}</span>
-                <span className="font-doto text-sm text-[#DBEAE5] shrink-0">{pct}%</span>
+                <span className="font-doto text-sm text-[#DBEAE5] shrink-0 tabular-nums">{pct}%</span>
               </div>
               <div className="dot-track w-full">
                 <div className="dot-fill-cryo transition-all" style={{ width: `${pct}%` }} />
@@ -603,7 +636,7 @@ export const MilestoneCardsView: React.FC<{
                   </h3>
                   {item.why && <p className="text-xs text-[#8FA8AD] mt-1">{item.why}</p>}
                 </button>
-                <span className="font-doto text-lg text-[#DBEAE5] shrink-0">{pct}%</span>
+                <span className="font-doto text-lg text-[#DBEAE5] shrink-0 tabular-nums">{pct}%</span>
               </div>
 
               <div className="dot-track w-full">
@@ -798,7 +831,7 @@ export const ToBuyView: React.FC<{
                 <span>
                   Saved {currencySymbol} {saved.toLocaleString()}
                 </span>
-                <span className="font-doto text-[#DBEAE5]">{pct}%</span>
+                <span className="font-doto text-[#DBEAE5] tabular-nums">{pct}%</span>
               </div>
 
               <div className="flex items-center justify-between gap-2 mt-auto pt-2">

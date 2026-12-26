@@ -231,6 +231,7 @@ export async function sendWebPush(
       Urgency: urgency,
     },
     body: toArrayBuffer(bodyBytes),
+    signal: AbortSignal.timeout(8000),
   });
 
   return {

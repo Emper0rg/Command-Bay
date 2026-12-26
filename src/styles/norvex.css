@@ -586,6 +586,27 @@ body,
   animation-delay: 280ms;
 }
 
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.skeleton-bar {
+  background: linear-gradient(
+    90deg,
+    rgba(143, 168, 173, 0.1) 0%,
+    rgba(219, 234, 229, 0.2) 50%,
+    rgba(143, 168, 173, 0.1) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+  border-radius: 999px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-rise,
   .anim-emblem,
@@ -597,6 +618,7 @@ body,
   .anim-yellow-ring-fill,
   .anim-yellow-check-draw,
   .anim-circle-rotate-yellow,
+  .skeleton-bar,
   .btn-saved-flash {
     animation: none !important;
     opacity: 1 !important;

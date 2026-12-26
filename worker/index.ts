@@ -1,4 +1,4 @@
-import { sendWebPush, type WebPushSubscriptionRecord } from './webpush';
+import { sendWebPush, type WebPushSubscriptionRecord } from './webpush.ts';
 
 interface StoredSubscription extends WebPushSubscriptionRecord {
   id: string;
@@ -67,16 +67,36 @@ async function supabaseServiceFetch(
   if (!headers.has('Content-Type') && init.body) {
     headers.set('Content-Type', 'application/json');
   }
-  return fetch(`${baseUrl}/rest/v1/${path}`, { ...init, headers });
+  return fetch(`${baseUrl}/rest/v1/${path}`, {
+    ...init,
+    headers,
+    signal: init.signal ?? AbortSignal.timeout(8000),
+  });
 }
 
-async function claimDispatchSlot(
+interface PendingDispatchCandidate {
+  user_id: string;
+  task_id: string;
+  stage: ReminderStage;
+  due_at: string;
+  title: string | undefined;
+  diffMins: number;
+}
+
+async function claimDispatchSlots(
   env: WorkerRuntimeEnv,
-  userId: string,
-  taskId: string,
-  stage: ReminderStage,
-  dueAt: string,
-): Promise<boolean> {
+  candidates: PendingDispatchCandidate[],
+): Promise<Set<string>> {
+  const claimedKeys = new Set<string>();
+  if (!candidates.length) return claimedKeys;
+
+  const payload = candidates.map((c) => ({
+    user_id: c.user_id,
+    task_id: c.task_id,
+    stage: c.stage,
+    due_at: c.due_at,
+  }));
+
   const resp = await supabaseServiceFetch(
     env,
     'push_dispatch_log?on_conflict=user_id,task_id,stage,due_at',
@@ -85,22 +105,41 @@ async function claimDispatchSlot(
       headers: {
         Prefer: 'resolution=ignore-duplicates,return=representation',
       },
-      body: JSON.stringify({
-        user_id: userId,
-        task_id: taskId,
-        stage,
-        due_at: dueAt,
-      }),
+      body: JSON.stringify(payload),
     },
   );
   if (!resp.ok) {
-    return false;
+    return claimedKeys;
   }
-  const rows = (await resp.json()) as unknown[];
-  return Array.isArray(rows) && rows.length > 0;
+
+  const rows = (await resp.json()) as Array<{
+    user_id: string;
+    task_id: string;
+    stage: string;
+    due_at: string;
+  }>;
+  if (Array.isArray(rows)) {
+    for (const r of rows) {
+      claimedKeys.add(`${r.user_id}|${r.task_id}|${r.stage}|${r.due_at}`);
+    }
+  }
+  return claimedKeys;
 }
 
-async function dispatchDueTaskReminders(env: WorkerRuntimeEnv): Promise<void> {
+async function removeStaleSubscriptions(
+  env: WorkerRuntimeEnv,
+  staleIds: string[],
+): Promise<void> {
+  const validIds = staleIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  if (!validIds.length) return;
+  await supabaseServiceFetch(
+    env,
+    `push_subscriptions?id=in.(${validIds.join(',')})`,
+    { method: 'DELETE' },
+  );
+}
+
+export async function dispatchDueTaskReminders(env: WorkerRuntimeEnv): Promise<void> {
   if (
     !env.SUPABASE_URL ||
     !env.SUPABASE_SERVICE_ROLE_KEY ||
@@ -176,7 +215,8 @@ async function dispatchDueTaskReminders(env: WorkerRuntimeEnv): Promise<void> {
   };
 
   let sentCount = 0;
-  let staleRemoved = 0;
+  const staleIds = new Set<string>();
+  const candidates: PendingDispatchCandidate[] = [];
 
   for (const ws of workspaces) {
     const userSubs = subsByUser.get(ws.user_id);
@@ -206,41 +246,50 @@ async function dispatchDueTaskReminders(env: WorkerRuntimeEnv): Promise<void> {
       }
       if (!stage) continue;
 
-      const claimed = await claimDispatchSlot(
-        env,
-        ws.user_id,
-        item.id,
+      candidates.push({
+        user_id: ws.user_id,
+        task_id: item.id,
         stage,
-        item.dueAt,
-      );
-      if (!claimed) continue;
+        due_at: item.dueAt,
+        title: item.title,
+        diffMins,
+      });
+    }
+  }
 
-      const message = buildFriendlyReminder(item.title, stage, diffMins);
-      const urgency = stage === 'due' ? 'high' : 'normal';
+  const claimed = await claimDispatchSlots(env, candidates);
 
-      for (const sub of userSubs) {
-        try {
-          const result = await sendWebPush(sub, message, vapid, urgency);
-          if (result.ok) {
-            sentCount += 1;
-          } else if (result.gone) {
-            staleRemoved += 1;
-            await supabaseServiceFetch(
-              env,
-              `push_subscriptions?id=eq.${encodeURIComponent(sub.id)}`,
-              { method: 'DELETE' },
-            );
-          }
-        } catch (err) {
-          console.error(
-            JSON.stringify({
-              event: 'push_send_failed',
-              error: err instanceof Error ? err.message : 'unknown',
-            }),
-          );
+  for (const c of candidates) {
+    const key = `${c.user_id}|${c.task_id}|${c.stage}|${c.due_at}`;
+    if (!claimed.has(key)) continue;
+
+    const userSubs = subsByUser.get(c.user_id);
+    if (!userSubs?.length) continue;
+
+    const message = buildFriendlyReminder(c.title, c.stage, c.diffMins);
+    const urgency = c.stage === 'due' ? 'high' : 'normal';
+
+    for (const sub of userSubs) {
+      try {
+        const result = await sendWebPush(sub, message, vapid, urgency);
+        if (result.ok) {
+          sentCount += 1;
+        } else if (result.gone) {
+          staleIds.add(sub.id);
         }
+      } catch (err) {
+        console.error(
+          JSON.stringify({
+            event: 'push_send_failed',
+            error: err instanceof Error ? err.message : 'unknown',
+          }),
+        );
       }
     }
+  }
+
+  if (staleIds.size > 0) {
+    await removeStaleSubscriptions(env, Array.from(staleIds));
   }
 
   console.log(
@@ -248,7 +297,7 @@ async function dispatchDueTaskReminders(env: WorkerRuntimeEnv): Promise<void> {
       event: 'push_cron_ok',
       subscribedUsers: userIds.length,
       sentCount,
-      staleRemoved,
+      staleRemoved: staleIds.size,
     }),
   );
 }

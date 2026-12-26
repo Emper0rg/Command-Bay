@@ -21,6 +21,7 @@ import { LoginPage } from './components/LoginPage';
 import { NotificationGuideBanner } from './components/NotificationGuideCard';
 import {
   ArchiveView,
+  DashboardSkeleton,
   HomeView,
   JournalView,
   MilestoneCardsView,
@@ -637,15 +638,13 @@ export function App() {
           </div>
         </header>
 
-        {/* STATUS / LOADING / OFFLINE / ERROR STRIP */}
-        {(!loaded || syncState.status === 'offline' || syncState.errorMessage) && (
+        {/* STATUS / OFFLINE / ERROR STRIP */}
+        {(syncState.status === 'offline' || syncState.errorMessage) && (
           <div className="glass-card-subtle px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-[#8FA8AD]">
-              {!loaded
-                ? 'Loading your workspace...'
-                : syncState.status === 'offline'
-                  ? 'Offline mode — changes are stored locally and will sync when back online.'
-                  : syncState.errorMessage}
+              {syncState.status === 'offline'
+                ? 'Offline mode — changes are stored locally and will sync when back online.'
+                : syncState.errorMessage}
             </span>
             {syncState.errorMessage && (
               <button
@@ -680,8 +679,12 @@ export function App() {
           )}
 
         {/* MAIN VIEW */}
-        <main key={view} className="flex-1 anim-view-in">
-          {view === 'home' && (
+        <main key={loaded ? view : 'loading'} className="flex-1 anim-view-in">
+          {!loaded ? (
+            <DashboardSkeleton />
+          ) : (
+            <>
+              {view === 'home' && (
             <HomeView
               items={store.items}
               subgroups={store.subgroups}
@@ -759,6 +762,8 @@ export function App() {
               onDeleteItem={handleDeleteItem}
               onSelectItem={(item) => setSelectedItemId(item.id)}
             />
+          )}
+            </>
           )}
         </main>
       </div>
